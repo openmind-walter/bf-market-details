@@ -32,7 +32,7 @@ export class MarketUpdateService {
   private async currencyUpdate() {
     const currenciesUpdate = (await axios.get(`${this.configService.get('BF_REST_SERVER_URL')}/bf/currencies`))?.data?.data;
     if (currenciesUpdate) {
-      const SOURCE = 'quote'
+      const SOURCE = 'betfair'
       await Promise.all((currenciesUpdate?.currencies.map(currency => {
         const data = { CODE: currency.currencyCode, RATE: currency.rate, SOURCE, REFERENCE_CODE: currenciesUpdate?.src_currency }
         return axios.post(`${process.env.API_SERVER_URL}/v1/api/exchange_rate/upsert`, data)
