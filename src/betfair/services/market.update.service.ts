@@ -5,6 +5,7 @@ import { Cron } from '@nestjs/schedule';
 import axios from 'axios';
 import { ConfigService } from '@nestjs/config';
 import { formatToCustomDateString } from 'src/utlities';
+import { BetfairAccountData } from 'src/models/betfairAccountData';
 
 
 
@@ -19,6 +20,7 @@ export class MarketUpdateService {
   ) {
     this.currencyUpdate();
     this.updateMarketDetails();
+    this.bfAccountBalanceUpdate()
   }
 
 
@@ -46,5 +48,47 @@ export class MarketUpdateService {
       this.logger.error(` update Market details`, MarketUpdateService.name);
     }
   }
+
+
+
+
+
+  @Cron(`0 0 */${process.env.BALANCE_CORN_HOUR ?? 24} * * *`)
+  private async bfAccountBalanceUpdate() {
+    try{
+    const quoteUrl = `${this.configService.get('BF_REST_SERVER_URL')}/bf/account-funds/quote`;
+    const bfUrl = `${this.configService.get('BF_REST_SERVER_URL')}/bf/account-funds/bf`;
+    const updateUrl = `${process.env.API_SERVER_URL}/v1/api/bf_account/update_blance`;
+
+    const quoteAccounts = (await axios.get(quoteUrl))?.data?.data as BetfairAccountData[];
+    await this.updateAccountBalances(quoteAccounts, updateUrl ,'quote');
+
+    const bfAccounts = (await axios.get(bfUrl))?.data?.data as BetfairAccountData[];
+    await this.updateAccountBalances(bfAccounts, updateUrl ,'bf');
+
+  } catch (err) {
+    this.logger.error(` update Market details`, MarketUpdateService.name);
+  }
+  }
+
+
+  private async updateAccountBalances(accounts: BetfairAccountData[], url: string,type) {
+    if (accounts?.length > 0) {
+    const res=  await Promise.all(
+        accounts.map(account => {
+          const data = {
+            AVAILABLE_TO_BET_BALANCE: account.balance.availableToBetBalance,
+            EXPOSURE: account.balance.exposure,
+            USERNAME: account.bf_username,
+          };
+          return axios.post(url, data);
+        })
+      );
+      console.log(res)
+      console.log(formatToCustomDateString(new Date()), MarketUpdateService.name, `Bf Account balances ${type} type  updated`);
+    }
+  }
+
+
 
 }
