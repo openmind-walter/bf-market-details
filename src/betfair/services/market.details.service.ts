@@ -4,7 +4,7 @@ import { LoggerService } from 'src/common';
 import { MarketBettingType, MarketCatalogue, MarketStatus, } from 'src/models';
 import { READY_FOR_SETTLEMENT_STATES } from 'src/models/marketStatus';
 import { MarketSelection, SelectionDetails } from 'src/models/selectionDetails';
-import { arrayToObjectString, formatString, getIndex } from 'src/utlities';
+import { arrayToObjectString, formatString, formatToCustomDateString, getIndex } from 'src/utlities';
 import { MarketDetails, MarketType } from '../../models/marketDetails';
 import { SportType } from '../../models/sportType';
 import { MarketDetailsDTO } from '../dto/MarketDetails.dto';
@@ -246,12 +246,15 @@ export class MarketDetailsService {
     try {
       const response = await axios.get(`${process.env.API_SERVER_URL}/v1/api/market_details/not_saved`);
       let betData = response?.data;
+    
       if (betData?.result?.length > 0) {
         betData.result.map(async (b) => {
         await this.getCheckMarketDetilsUpdate(b.MARKET_ID)
         }
         )
       }
+      console.log(formatToCustomDateString(new Date()), MarketDetails.name, `market details update ${betData?.result?.length}`);
+
     } catch (error) {
       this.logger.error(
         ` check Update From PlaceBet: ${error}`,
