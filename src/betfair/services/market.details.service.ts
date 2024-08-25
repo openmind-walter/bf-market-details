@@ -246,21 +246,29 @@ export class MarketDetailsService {
     try {
       const response = await axios.get(`${process.env.API_SERVER_URL}/v1/api/market_details/not_saved`);
       let betData = response?.data;
-    
+      
       if (betData?.result?.length > 0) {
-        betData.result.map(async (b) => {
-        await this.getCheckMarketDetilsUpdate(b.MARKET_ID)
-        }
-        )
+        const updateCount = (
+          await Promise.all(
+            betData.result.map(async (b) => {
+              const isUpdated = await this.getCheckMarketDetilsUpdate(b.MARKET_ID);
+              return isUpdated ? 1 : 0;
+            })
+          )
+        ).reduce((acc, curr) => acc + curr, 0);
+        
+        console.log(
+          formatToCustomDateString(new Date()),
+          MarketDetailsService.name,
+          `Market details update ${updateCount}`
+        );
       }
-      console.log(formatToCustomDateString(new Date()), MarketDetails.name, `market details update ${betData?.result?.length}`);
-
+  
     } catch (error) {
       this.logger.error(
-        ` check Update From PlaceBet: ${error}`,
+        `check Update From PlaceBet: ${error}`,
         MarketDetailsService.name,
       );
-
     }
   }
 
