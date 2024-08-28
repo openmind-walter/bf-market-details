@@ -43,7 +43,7 @@ export class MarketUpdateService {
   @Cron(`*/${process.env.MARKET_CORN_MINUTE ?? 1} * * * *`)
   async updateMarketDetails() {
     try {
-      await await this.marketDetailsService.checkUpdateFromPlaceBet()
+      await this.marketDetailsService.checkUpdateFromPlaceBet()
     } catch (err) {
       this.logger.error(` update Market details`, MarketUpdateService.name);
     }
