@@ -18,6 +18,8 @@ export class MarketUpdateService {
     private logger: LoggerService,
     private marketDetailsService: MarketDetailsService,
   ) {
+    this.naviagationCacheUpdate()
+    this.marketCacheUpdate()
     this.currencyUpdate();
     this.updateMarketDetails();
     this.bfAccountBalanceUpdate()
@@ -71,7 +73,7 @@ export class MarketUpdateService {
     await this.updateAccountBalances(bfAccounts, updateUrl ,'bf');
 
   } catch (err) {
-    this.logger.error(` update Market details`, MarketUpdateService.name);
+    this.logger.error(` bf AccountBalance Update`, MarketUpdateService.name);
   }
   }
 
@@ -91,6 +93,32 @@ export class MarketUpdateService {
       console.log(res)
       console.log(formatToCustomDateString(new Date()), MarketUpdateService.name, `Bf Account balances ${type} type  updated`);
     }
+  }
+
+
+  
+  @Cron("0 */5 * * * *")
+  private async marketCacheUpdate() {
+    try{
+         await axios.get(`${this.configService.get('BF_REST_SERVER_URL')}/update-cache/market`);
+      console.log(formatToCustomDateString(new Date()), MarketUpdateService.name, `Market cache updated `);
+    }
+     catch (err) {
+    this.logger.error(`Market Cache Update `, MarketUpdateService.name);
+  }
+  }
+
+
+
+  @Cron('0 0-23/1 * * *')
+  private async naviagationCacheUpdate() {
+    try{
+         await axios.get(`${this.configService.get('BF_REST_SERVER_URL')}/update-cache/naviagation`);
+      console.log(formatToCustomDateString(new Date()), MarketUpdateService.name, `Naviagation cache updated `);
+    }
+     catch (err) {
+    this.logger.error(`Naviagation Cache Update `, MarketUpdateService.name);
+  }
   }
 
 
