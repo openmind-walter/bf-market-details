@@ -27,6 +27,7 @@ export class MarketUpdateService {
 
   @Cron(`0 0 */${process.env.CURRENCY_CORN_HOUR ?? 1} * * *`)
   private async currencyUpdate() {
+    try{
     const currenciesUpdate = (await axios.get(`${this.configService.get('BF_REST_SERVER_URL')}/bf/currencies`))?.data?.data;
     if (currenciesUpdate) {
       const SOURCE = 'betfair'
@@ -36,6 +37,9 @@ export class MarketUpdateService {
       })))
       console.log(formatToCustomDateString(new Date()), MarketUpdateService.name, `currencies exchange_rate updated for ${currenciesUpdate?.src_currency}`);
     }
+  } catch (err) {
+    this.logger.error(` update  currency`, MarketUpdateService.name);
+  }
   }
 
 
@@ -43,7 +47,7 @@ export class MarketUpdateService {
   @Cron(`*/${process.env.MARKET_CORN_MINUTE ?? 1} * * * *`)
   async updateMarketDetails() {
     try {
-      await await this.marketDetailsService.checkUpdateFromPlaceBet()
+      await this.marketDetailsService.checkUpdateFromPlaceBet()
     } catch (err) {
       this.logger.error(` update Market details`, MarketUpdateService.name);
     }
