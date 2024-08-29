@@ -246,7 +246,7 @@ export class MarketDetailsService {
       const response = await axios.get(`${process.env.API_SERVER_URL}/v1/api/market_details/not_saved`);
       let betData = response?.data;
 
-      console.log(formatToCustomDateString(new Date()),'New Market  on  bf_placebet', JSON.stringify( betData?.result))
+  
       
       if (betData?.result?.length > 0) {
         const updateCount = (
@@ -257,12 +257,13 @@ export class MarketDetailsService {
             })
           )
         ).reduce((acc, curr) => acc + curr, 0);
-         if(updateCount>0)
+       
         console.log(
           formatToCustomDateString(new Date()),
           MarketDetailsService.name,
-          `Market details update ${updateCount}`
-        );
+          `Market details update :${updateCount} `
+          ,' New Market  on  bf_placebet',JSON.stringify(betData?.result)
+        );      
       }
   
     } catch (error) {
@@ -282,7 +283,6 @@ export class MarketDetailsService {
 
  private async  getEventMarkets( id,local='en') {
     try{
-      console.log('==',id)
     const params = local ? { local } : {};
     const baseUrl = process.env.BF_REST_SERVER_URL;
     const url = `${baseUrl}/navigation/market-event/${id}`;
