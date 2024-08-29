@@ -43,8 +43,8 @@ export class MarketDetailsService {
   async getCheckMarketDetilsUpdate(market_id) {
     try {
       const market = await this.getMarkets([market_id]);
-       if(market[0]?.event)  
-      return await this.createMarketDetails(market[0]);
+       if(market)  
+      {return await this.createMarketDetails(market);}
        else
       return 
     } catch (err) {
@@ -82,10 +82,9 @@ export class MarketDetailsService {
       marketDetails.SPORT_ID = Number(sport?.ID);
       marketDetails.EVENT_ID = marketCatalogue?.event?.id || ''; //to review
       let events = await this.getEventMarkets(externalMarketId)
-     
       let eventIds = null;
       let parentEventName = ''
-      if (events?.length > 0) {
+      if (events?.length ) {
         eventIds = arrayToObjectString(events?.map(e => e?.id))
         parentEventName = events[events.length - 1]?.name
       }
@@ -283,13 +282,15 @@ export class MarketDetailsService {
 
  private async  getEventMarkets( id,local='en') {
     try{
+      console.log('==',id)
     const params = local ? { local } : {};
     const baseUrl = process.env.BF_REST_SERVER_URL;
-    const url = `${baseUrl}/navigation/event-market/${id}`;
+    const url = `${baseUrl}/navigation/market-event/${id}`;
     const response = await axios.get(url, { params });
     return response?.data?.data
   } catch (error) {
     this.logger.error(`Get Event Markets: ${error}`, MarketDetails.name);
+    return  null;
   }
   } 
 
@@ -310,7 +311,7 @@ export class MarketDetailsService {
       const url = `${process.env.BF_REST_SERVER_URL}/bf/market_status`
       const params = { ids: marketIds.join(','), local };
       const response = await axios.get(url, { params });
-      return response?.data?.data ? response.data?.data : [];
+      return (response?.data?.data && response?.data?.data?.length!=0) ? response.data?.data : null;
     } catch (error) {
       this.logger.error(`Get  Markets : ${error}`, MarketDetails.name);
     }
