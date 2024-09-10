@@ -74,6 +74,7 @@ export class MarketDetailsService {
       if (isRacingSport)
         raceName = marketCatalogue.marketName;
       const marketTypeName = marketCatalogue?.description?.marketType;
+      if(!marketTypeName) return null
       const marketType = await this.createOrGetMarketType(marketTypeName);
       if (!marketType) return null
       const market_type_id = marketType?.ID;
