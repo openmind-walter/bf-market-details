@@ -43,7 +43,9 @@ export class SportService implements OnModuleInit {
         const response = await axios.get(`${this.configService.get('API_SERVER_URL')}/v1/api/white_label_active_sport/${sportChange.domain_name}`);
         if (response?.data?.result && response?.data?.result?.length > 0) {
           const wls=response?.data?.result[0] as ActiveSport;
-         await this.redisMultiService.set(configuration.redis.client.clientFrontEndPub, CachedKeys.getSportIdsCacheWLKey(wls.DOMAIN_NAME), 90000000, wls.SPORT_IDS)
+         await this.redisMultiService.set(configuration.redis.client.clientFrontEndPub, CachedKeys.getSportIdsCacheWLKey(wls.DOMAIN_NAME), 90000000, wls.SPORT_IDS);
+      console.log(formatToCustomDateString(new Date()), SportService.name, `active sport updated  for  white labels: ${wls?.DOMAIN_NAME}`);
+
         }
       }
     )
