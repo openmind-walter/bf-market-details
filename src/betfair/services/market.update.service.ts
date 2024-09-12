@@ -79,6 +79,7 @@ export class MarketUpdateService {
 
 
   private async updateAccountBalances(accounts: BetfairAccountData[], url: string,type) {
+    try{
     if (accounts?.length > 0) {
     const res=  await Promise.all(
         accounts.map(account => {
@@ -90,9 +91,11 @@ export class MarketUpdateService {
           return axios.post(url, data);
         })
       );
-      console.log(res)
       console.log(formatToCustomDateString(new Date()), MarketUpdateService.name, `Bf Account balances ${type} type  updated`);
     }
+  } catch (error) {
+    this.logger.error(` update Account Balances ${error}`, MarketUpdateService.name);
+  }
   }
 
 
