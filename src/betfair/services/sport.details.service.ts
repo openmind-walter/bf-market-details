@@ -1,0 +1,56 @@
+import { Injectable, OnModuleInit } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import axios from 'axios';
+import { LoggerService } from 'src/common';
+import configuration from 'src/configuration';
+import { ActiveSport, SportChange } from 'src/models/activeSport';
+import { RedisMultiService } from 'src/redis/redis.multi.service';
+import { formatToCustomDateString } from 'src/utlities';
+import { CachedKeys } from 'src/utlities/memcachedKeys';
+
+
+@Injectable()
+export class SportService implements OnModuleInit {
+
+  constructor(private logger: LoggerService, private configService: ConfigService, private redisMultiService: RedisMultiService) { }
+
+  async onModuleInit() {
+    await this.getActiveOfWhiteLabels();
+    await this.subscribeDBSportUpdate();
+  }
+
+  async getActiveOfWhiteLabels() {
+    try {
+      const response = await axios.get(`${this.configService.get('API_SERVER_URL')}/v1/api/white_label_active_sport`);
+      if (response?.data?.result && response?.data?.result?.length > 0) {
+        const whiteLabelActiveSports = response?.data?.result as ActiveSport[];
+        await Promise.all(whiteLabelActiveSports.map(wls => this.redisMultiService.set(configuration.redis.client.clientFrontEndPub, CachedKeys.getSportIdsCacheWLKey(wls.DOMAIN_NAME), 90000000, wls.SPORT_IDS)
+        ))
+      console.log(formatToCustomDateString(new Date()), SportService.name, `active sport updated  for  white labels`);
+      }
+      console.log(formatToCustomDateString(new Date()), SportService.name, `active sport updated  for  white labels: 0 `);
+    } catch (err) {
+      this.logger.error(`update active Of white label ${err}`, SportService.name);
+    }
+
+  }
+
+  async subscribeDBSportUpdate() {
+    try{
+    await this.redisMultiService.subscribe(configuration.redis.client.clientFrontEndSub,
+      CachedKeys.getSportDBChangeCacheKey(), async (data) => {
+        const sportChange = JSON.parse(data) as SportChange
+        const response = await axios.get(`${this.configService.get('API_SERVER_URL')}/v1/api/white_label_active_sport/${sportChange.domain_name}`);
+        if (response?.data?.result && response?.data?.result?.length > 0) {
+          const wls=response?.data?.result[0] as ActiveSport;
+         await this.redisMultiService.set(configuration.redis.client.clientFrontEndPub, CachedKeys.getSportIdsCacheWLKey(wls.DOMAIN_NAME), 90000000, wls.SPORT_IDS);
+      console.log(formatToCustomDateString(new Date()), SportService.name, `active sport updated  for  white labels: ${wls?.DOMAIN_NAME}`);
+
+        }
+      }
+    )
+  } catch (err) {
+    this.logger.error(`subscribe DB Sport Update ${err}`, SportService.name);
+  }
+  }
+}
