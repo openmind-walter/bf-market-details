@@ -6,10 +6,6 @@ import axios from 'axios';
 import { ConfigService } from '@nestjs/config';
 import { formatToCustomDateString } from 'src/utlities';
 import { BetfairAccountData } from 'src/models/betfairAccountData';
-
-
-
-
 @Injectable()
 export class MarketUpdateService {
 
@@ -27,21 +23,35 @@ export class MarketUpdateService {
 
 
 
+
+
+
   @Cron(`0 0 */${process.env.CURRENCY_CORN_HOUR ?? 1} * * *`)
   private async currencyUpdate() {
-    try{
-    const currenciesUpdate = (await axios.get(`${this.configService.get('BF_REST_SERVER_URL')}/bf/currencies`))?.data?.data;
-    if (currenciesUpdate) {
-      const SOURCE = 'betfair'
-      await Promise.all((currenciesUpdate?.currencies.map(currency => {
-        const data = { CODE: currency.currencyCode, RATE: currency.rate, SOURCE, REFERENCE_CODE: currenciesUpdate?.src_currency }
-        return axios.post(`${process.env.API_SERVER_URL}/v1/api/exchange_rate/upsert`, data)
-      })))
-      console.log(formatToCustomDateString(new Date()), MarketUpdateService.name, `currencies exchange_rate updated for ${currenciesUpdate?.src_currency}`);
+    try {
+      const currenciesUpdate = (await axios.get(`${this.configService.get('BF_REST_SERVER_URL')}/bf/currencies`))?.data?.data;
+      if (currenciesUpdate) {
+        const SOURCE = 'betfair';
+        const postPromises = currenciesUpdate.flatMap(cur =>
+          cur?.currencies.map(currency => {
+            const data = {
+              CODE: currency.currencyCode,
+              RATE: currency.rate,
+              SOURCE,
+              REFERENCE_CODE: cur?.src_currency
+            };
+  
+            // Return a promise for the axios post request
+            return axios.post(`${process.env.API_SERVER_URL}/v1/api/exchange_rate/upsert`, data);
+          })
+        );
+        await Promise.all(postPromises);
+  
+        console.log(formatToCustomDateString(new Date()), MarketUpdateService.name, `Currencies exchange_rate updated successfully.`);
+      }
+    } catch (err) {
+      this.logger.error(`Failed to update currency: ${err.message}`, MarketUpdateService.name);
     }
-  } catch (err) {
-    this.logger.error(` update  currency`, MarketUpdateService.name);
-  }
   }
 
 
