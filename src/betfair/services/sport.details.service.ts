@@ -28,7 +28,7 @@ export class SportService implements OnModuleInit {
         ))
       console.log(formatToCustomDateString(new Date()), SportService.name, `active sport updated  for  white labels`);
       }
-      console.log(formatToCustomDateString(new Date()), SportService.name, `active sport updated  for  white labels: 0 `);
+ 
     } catch (err) {
       this.logger.error(`update active Of white label ${err}`, SportService.name);
     }
@@ -39,6 +39,7 @@ export class SportService implements OnModuleInit {
     try{
     await this.redisMultiService.subscribe(configuration.redis.client.clientFrontEndSub,
       CachedKeys.getSportDBChangeCacheKey(), async (data) => {
+        console.log("WL active sport status chage",data)
         const sportChange = JSON.parse(data) as SportChange
         const response = await axios.get(`${this.configService.get('API_SERVER_URL')}/v1/api/white_label_active_sport/${sportChange.domain_name}`);
         if (response?.data?.result && response?.data?.result?.length > 0) {
