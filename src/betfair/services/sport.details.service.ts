@@ -46,7 +46,8 @@ export class SportService implements OnModuleInit {
         this.client.on('notification', async (data) => {
           console.log("WL active sport status chage",data)     
         try{
-          const sportChange = JSON.parse(data) as SportChange;  
+          const sportChange = JSON.parse(data?.payload) as SportChange;  
+          if(!sportChange )  return;
           const response = await axios.get(`${this.configService.get('API_SERVER_URL')}/v1/api/white_label_active_sport/${sportChange.domain_name}`);
           if (response?.data?.result && response?.data?.result?.length > 0) {
             const wls=response?.data?.result[0] as ActiveSport;
