@@ -263,8 +263,7 @@ export class MarketDetailsService {
           formatToCustomDateString(new Date()),
           MarketDetailsService.name,
           `Market details update :${updateCount} `
-          ,' New Market  on  bf_placebet',JSON.stringify(betData?.result)
-        );      
+              );      
       }
   
     } catch (error) {

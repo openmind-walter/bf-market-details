@@ -18,7 +18,28 @@ export class SportService implements OnModuleInit {
   async onModuleInit() {
     await this.getActiveOfWhiteLabels();
     await this.subscribeDBSportUpdate();
+    await this.subscribeQuoteSportUpdate();
   }
+
+
+    /**
+ * This function subscribes to a specific Redis topic  it calls the `updateCachedSports`
+ *  method of the SportService to refresh the cached sports data.
+ * @returns {Promise<void>} A promise that resolves when the subscription is set up.
+ */
+async subscribeQuoteSportUpdate() {
+  try{
+  await this.redisMultiService.subscribe(configuration.redis.client.clientFrontEndSub,
+    CachedKeys.getSportQuoteChangeCacheKey(), async () => {
+      const response =  (await axios.get(`${this.configService.get('BF_REST_SERVER_URL')}/update-cache/active-sport`));
+      if (response)   console.log(formatToCustomDateString(new Date()), SportService.name, `active sport updated`);      
+    }
+  )
+} catch (err) {
+  this.logger.error(`subscribe Quote Sport Update${err}`, SportService.name);
+}
+}
+  
 
   async getActiveOfWhiteLabels() {
     try {
