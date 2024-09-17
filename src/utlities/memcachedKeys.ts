@@ -1,7 +1,7 @@
 
 
 const ACTIVE_SPORT_IDS_WL = "active_sport_wl";
-const SPORT_CHANGE = "db:change:wl_supported_sports"
+const SPORT_CHANGE = "db:changes:sport"
 
 export class CachedKeys {
 
@@ -9,7 +9,7 @@ export class CachedKeys {
     return ACTIVE_SPORT_IDS_WL+"_"+domain_name;
   }
 
-  static getSportDBChangeCacheKey(){
+  static getSportQuoteChangeCacheKey(){
    return SPORT_CHANGE;
   }
 
