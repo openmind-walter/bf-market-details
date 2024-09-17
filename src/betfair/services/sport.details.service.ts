@@ -1,6 +1,7 @@
 import { Injectable, OnModuleInit } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import axios from 'axios';
+import { Client } from 'pg';
 import { LoggerService } from 'src/common';
 import configuration from 'src/configuration';
 import { ActiveSport, SportChange } from 'src/models/activeSport';
@@ -11,7 +12,7 @@ import { CachedKeys } from 'src/utlities/memcachedKeys';
 
 @Injectable()
 export class SportService implements OnModuleInit {
-
+  private client: Client;
   constructor(private logger: LoggerService, private configService: ConfigService, private redisMultiService: RedisMultiService) { }
 
   async onModuleInit() {
@@ -37,19 +38,32 @@ export class SportService implements OnModuleInit {
 
   async subscribeDBSportUpdate() {
     try{
-    await this.redisMultiService.subscribe(configuration.redis.client.clientFrontEndSub,
-      CachedKeys.getSportDBChangeCacheKey(), async (data) => {
-        console.log("WL active sport status chage",data)
-        const sportChange = JSON.parse(data) as SportChange
-        const response = await axios.get(`${this.configService.get('API_SERVER_URL')}/v1/api/white_label_active_sport/${sportChange.domain_name}`);
-        if (response?.data?.result && response?.data?.result?.length > 0) {
-          const wls=response?.data?.result[0] as ActiveSport;
-         await this.redisMultiService.set(configuration.redis.client.clientFrontEndPub, CachedKeys.getSportIdsCacheWLKey(wls.DOMAIN_NAME), 90000000, wls.SPORT_IDS);
-      console.log(formatToCustomDateString(new Date()), SportService.name, `active sport updated  for  white labels: ${wls?.DOMAIN_NAME}`);
+      try {
+        this.client = new Client({
+            connectionString: process.env.POSTGRES_URL
+        });
+        await this.client.connect();
+        this.client.on('notification', async (data) => {
+          console.log("WL active sport status chage",data)     
+        try{
+          const sportChange = JSON.parse(data?.payload) as SportChange;  
+          if(!sportChange )  return;
+          const response = await axios.get(`${this.configService.get('API_SERVER_URL')}/v1/api/white_label_active_sport/${sportChange.domain_name}`);
+          if (response?.data?.result && response?.data?.result?.length > 0) {
+            const wls=response?.data?.result[0] as ActiveSport;
+           await this.redisMultiService.set(configuration.redis.client.clientFrontEndPub, CachedKeys.getSportIdsCacheWLKey(wls.DOMAIN_NAME), 90000000, wls.SPORT_IDS);
+        console.log(formatToCustomDateString(new Date()), SportService.name, `active sport updated  for  white labels: ${wls?.DOMAIN_NAME}`);
+          }
+        }catch (err) {  
+          this.logger.error(` On active sport  update of  white labels ${err}`, SportService.name);
+          }   
+        });
+        await this.client.query('LISTEN wl_supported_sports');
 
-        }
-      }
-    )
+    } catch (err) {
+        this.logger.error(` subscribe placebet databse notification : can't connect  to database`, SportService.name);
+    }
+
   } catch (err) {
     this.logger.error(`subscribe DB Sport Update ${err}`, SportService.name);
   }
