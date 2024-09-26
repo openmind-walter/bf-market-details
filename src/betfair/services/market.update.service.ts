@@ -15,7 +15,6 @@ export class MarketUpdateService {
     private marketDetailsService: MarketDetailsService,
   ) {
     this.naviagationCacheUpdate()
-    this.marketCacheUpdate()
     this.currencyUpdate();
     this.updateMarketDetails();
     this.bfAccountBalanceUpdate()
@@ -110,16 +109,7 @@ export class MarketUpdateService {
 
 
 
-  @Cron("0 */5 * * * *")
-  private async marketCacheUpdate() {
-    try {
-      await axios.get(`${this.configService.get('BF_REST_SERVER_URL')}/update-cache/market`);
-      console.log(formatToCustomDateString(new Date()), MarketUpdateService.name, `Market cache updated `);
-    }
-    catch (err) {
-      this.logger.error(`Market Cache Update `, MarketUpdateService.name);
-    }
-  }
+
 
 
 
