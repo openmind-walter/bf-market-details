@@ -14,7 +14,7 @@ export class MarketUpdateService {
     private logger: LoggerService,
     private marketDetailsService: MarketDetailsService,
   ) {
-    this.naviagationCacheUpdate()
+    // this.naviagationCacheUpdate()
     this.currencyUpdate();
     this.updateMarketDetails();
     this.bfAccountBalanceUpdate()
@@ -113,7 +113,7 @@ export class MarketUpdateService {
 
 
 
-  @Cron('0 0-23/1 * * *')
+  // @Cron('0 0-23/1 * * *')
   private async naviagationCacheUpdate() {
     try {
       await axios.get(`${this.configService.get('BF_REST_SERVER_URL')}/update-cache/naviagation`);
