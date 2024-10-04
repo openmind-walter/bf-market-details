@@ -12,7 +12,7 @@ import { MarketDetailsDTO } from '../dto/MarketDetails.dto';
 @Injectable()
 export class MarketDetailsService {
   constructor(private logger: LoggerService
-    ) {
+  ) {
   }
   /**
    * Creates market details for a given market catalogue.
@@ -22,7 +22,7 @@ export class MarketDetailsService {
    */
   async createMarketDetails(marketCatalogue: MarketCatalogue) {
     try {
-      if(!marketCatalogue)  return
+      if (!marketCatalogue) return
       const marketDetails = (await axios.get(`${process.env.API_SERVER_URL}/v1/api/market_details/byEvent/${marketCatalogue?.event?.id?.toString()}/${marketCatalogue.marketId}`))?.data?.result[0];
       if (marketDetails) return
       if (marketDetails) return await this.getWithDirtyCheckingInspection(marketCatalogue, marketDetails)
@@ -43,10 +43,9 @@ export class MarketDetailsService {
   async getCheckMarketDetilsUpdate(market_id) {
     try {
       const market = await this.getMarkets([market_id]);
-       if(market)  
-      {return await this.createMarketDetails(market);}
-       else
-      return 
+      if (market) { return await this.createMarketDetails(market); }
+      else
+        return
     } catch (err) {
       this.logger.error(
         `get Check market detils update: ${err}`,
@@ -74,7 +73,7 @@ export class MarketDetailsService {
       if (isRacingSport)
         raceName = marketCatalogue.marketName;
       const marketTypeName = marketCatalogue?.description?.marketType;
-      if(!marketTypeName) return null
+      if (!marketTypeName) return null
       const marketType = await this.createOrGetMarketType(marketTypeName);
       if (!marketType) return null
       const market_type_id = marketType?.ID;
@@ -85,7 +84,7 @@ export class MarketDetailsService {
       let events = await this.getEventMarkets(externalMarketId)
       let eventIds = null;
       let parentEventName = ''
-      if (events?.length ) {
+      if (events?.length) {
         eventIds = arrayToObjectString(events?.map(e => e?.id))
         parentEventName = events[events.length - 1]?.name
       }
@@ -107,7 +106,7 @@ export class MarketDetailsService {
 
       const saveMaketDetsils = await axios.post(`${process.env.API_SERVER_URL}/v1/api/market_details`, marketDetails)
       const marketId = saveMaketDetsils?.data?.result[0]?.INSERT_MARKET_DETAILS;
-      console.log('Market Deatils saved to DB')
+      console.log('Market Deatils saved to DB', externalMarketId, marketCatalogue?.event?.id)
       if (marketId) {
         marketDetails.ID = Number(marketId)
         const marketCatalogueRunners = marketCatalogue.runners
@@ -247,8 +246,8 @@ export class MarketDetailsService {
       const response = await axios.get(`${process.env.API_SERVER_URL}/v1/api/market_details/not_saved`);
       let betData = response?.data;
 
-  
-      
+
+
       if (betData?.result?.length > 0) {
         const updateCount = (
           await Promise.all(
@@ -258,14 +257,14 @@ export class MarketDetailsService {
             })
           )
         ).reduce((acc, curr) => acc + curr, 0);
-       
-        console.log(
-          formatToCustomDateString(new Date()),
-          MarketDetailsService.name,
-          `Market details update :${updateCount} `
-              );      
+
+        // console.log(
+        //   formatToCustomDateString(new Date()),
+        //   MarketDetailsService.name,
+        //   `Market details update :${updateCount} `
+        //       );      
       }
-  
+
     } catch (error) {
       this.logger.error(
         `check Update From PlaceBet: ${error}`,
@@ -274,44 +273,43 @@ export class MarketDetailsService {
     }
   }
 
-  async  addMarketById(id)
-  {
-   return await  this.getCheckMarketDetilsUpdate(id)
+  async addMarketById(id) {
+    return await this.getCheckMarketDetilsUpdate(id)
 
   }
 
 
- private async  getEventMarkets( id,local='en') {
-    try{
-    const params = local ? { local } : {};
-    const baseUrl = process.env.BF_REST_SERVER_URL;
-    const url = `${baseUrl}/navigation/market-event/${id}`;
-    const response = await axios.get(url, { params });
-    return response?.data?.data
-  } catch (error) {
-    this.logger.error(`Get Event Markets: ${error}`, MarketDetails.name);
-    return  null;
+  private async getEventMarkets(id, local = 'en') {
+    try {
+      const params = local ? { local } : {};
+      const baseUrl = process.env.BF_REST_SERVER_URL;
+      const url = `${baseUrl}/navigation/market-event/${id}`;
+      const response = await axios.get(url, { params });
+      return response?.data?.data
+    } catch (error) {
+      this.logger.error(`Get Event Markets: ${error}`, MarketDetails.name);
+      return null;
+    }
   }
-  } 
 
 
-  private async  getSportbyEventTypeId( eventTypeId) {
-    try{
-    const baseUrl = process.env.BF_REST_SERVER_URL;
-    const url = `${baseUrl}/sport/${eventTypeId}`;
-    const response = await axios.get(url);
-    return response?.data?.data
-  } catch (error) {
-    this.logger.error(` Get Sport by EventTypeId : ${error}`, MarketDetails.name);
+  private async getSportbyEventTypeId(eventTypeId) {
+    try {
+      const baseUrl = process.env.BF_REST_SERVER_URL;
+      const url = `${baseUrl}/sport/${eventTypeId}`;
+      const response = await axios.get(url);
+      return response?.data?.data
+    } catch (error) {
+      this.logger.error(` Get Sport by EventTypeId : ${error}`, MarketDetails.name);
+    }
   }
-  } 
 
-  private  async getMarkets(marketIds: string[], local?) {
+  private async getMarkets(marketIds: string[], local?) {
     try {
       const url = `${process.env.BF_REST_SERVER_URL}/bf/market_status`
       const params = { ids: marketIds.join(','), local };
       const response = await axios.get(url, { params });
-      return (response?.data?.data && response?.data?.data?.length!=0) ? response.data?.data : null;
+      return (response?.data?.data && response?.data?.data?.length != 0) ? response.data?.data : null;
     } catch (error) {
       this.logger.error(`Get  Markets : ${error}`, MarketDetails.name);
     }
