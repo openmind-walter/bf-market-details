@@ -100,6 +100,7 @@ export class MarketUpdateService {
             return axios.post(url, data);
           })
         );
+        res?.map(s => console.log(`Bf Account balances ${type} type  updated`, accounts, s?.data));
         console.log(formatToCustomDateString(new Date()), MarketUpdateService.name, `Bf Account balances ${type} type  updated`);
       }
     } catch (error) {
