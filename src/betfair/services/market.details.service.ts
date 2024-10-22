@@ -123,12 +123,14 @@ export class MarketDetailsService {
             marketSelection.MARKET_DETAILS_ID = marketId
             await axios.post(`${process.env.API_SERVER_URL}/v1/api/market_selection`, marketSelection);
 
+          }else{
+             console.log('Error  in  creating market selection. ', externalMarketId, saveSelection)
           }
         }))
         return marketDetails
       }
       else {
-        // console.log(saveMaketDetsils)
+         console.log(|Error unable to create  MarketDetails" ,saveMaketDetsils)
         this.logger.error(
           `Error unable to create  MarketDetails : `,
           MarketDetailsService.name,
@@ -309,7 +311,9 @@ export class MarketDetailsService {
       const url = `${process.env.BF_REST_SERVER_URL}/bf/market_status`
       const params = { ids: marketIds.join(','), local };
       const response = await axios.get(url, { params });
-      return (response?.data?.data && response?.data?.data?.length != 0) ? response.data?.data : null;
+      const  market= (response?.data?.data && response?.data?.data?.length != 0) ? response.data?.data : null;
+        if(!market)  console.log("No market catalogue found for ",marketIds)
+       return market;
     } catch (error) {
       this.logger.error(`Get  Markets : ${error}`, MarketDetails.name);
     }
