@@ -130,7 +130,7 @@ export class MarketDetailsService {
         return marketDetails
       }
       else {
-         console.log(|Error unable to create  MarketDetails" ,saveMaketDetsils)
+         console.log("Error unable to create  MarketDetails" ,saveMaketDetsils)
         this.logger.error(
           `Error unable to create  MarketDetails : `,
           MarketDetailsService.name,
