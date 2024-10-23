@@ -1,24 +1,50 @@
-import { Injectable } from '@nestjs/common';
-import { LoggerService } from 'src/common/logger.service';
-import { MarketDetailsService } from './market.details.service';
+import { Injectable, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { Cron } from '@nestjs/schedule';
 import axios from 'axios';
-import { ConfigService } from '@nestjs/config';
-import { formatToCustomDateString } from 'src/utlities';
+import { Client } from 'pg';
+import { LoggerService } from 'src/common/logger.service';
 import { BetfairAccountData } from 'src/models/betfairAccountData';
+import { Placebet } from 'src/models/placebet';
+import { formatToCustomDateString } from 'src/utlities';
+import { MarketDetailsService } from './market.details.service';
 @Injectable()
-export class MarketUpdateService {
+export class MarketUpdateService implements OnModuleInit, OnModuleDestroy {
+  private client: Client;
 
+  async onModuleInit() {
+    try {
+      this.client = new Client({
+        connectionString: process.env.DATABASE_URL
+      });
+      await this.client.connect();
+
+      this.client.on('notification', async (msg) => {
+        console.log('DB place bet notification ', msg)
+        const payloadObject = JSON.parse(msg?.payload) as Placebet;
+        await this.marketDetailsService.getCheckMarketDetilsUpdate(payloadObject.MARKET_ID);
+      });
+      await this.client.query('LISTEN placebet');
+
+    } catch (err) {
+      this.logger.error(` subscribe placebet databse notification : can't connect  to database`, MarketUpdateService.name);
+    }
+
+  }
+
+  async onModuleDestroy() {
+    await this.client.end();
+    console.log('Disconnected from PostgreSQL');
+  }
   constructor(
     private configService: ConfigService,
     private logger: LoggerService,
     private marketDetailsService: MarketDetailsService,
   ) {
-    // this.naviagationCacheUpdate()
     this.currencyUpdate();
-    this.updateMarketDetails();
     this.bfAccountBalanceUpdate()
   }
+
 
 
 
@@ -55,14 +81,14 @@ export class MarketUpdateService {
 
 
 
-  @Cron(`*/${process.env.MARKET_CORN_MINUTE ?? 1} * * * *`)
-  async updateMarketDetails() {
-    try {
-      await this.marketDetailsService.checkUpdateFromPlaceBet()
-    } catch (err) {
-      this.logger.error(` update Market details`, MarketUpdateService.name);
-    }
-  }
+  // @Cron(`*/${process.env.MARKET_CORN_MINUTE ?? 1} * * * *`)
+  // async updateMarketDetails() {
+  //   try {
+  //     await this.marketDetailsService.checkUpdateFromPlaceBet()
+  //   } catch (err) {
+  //     this.logger.error(` update Market details`, MarketUpdateService.name);
+  //   }
+  // }
 
 
 
@@ -113,17 +139,6 @@ export class MarketUpdateService {
 
 
 
-
-  // @Cron('0 0-23/1 * * *')
-  private async naviagationCacheUpdate() {
-    try {
-      await axios.get(`${this.configService.get('BF_REST_SERVER_URL')}/update-cache/naviagation`);
-      console.log(formatToCustomDateString(new Date()), MarketUpdateService.name, `Naviagation cache updated `);
-    }
-    catch (err) {
-      this.logger.error(`Naviagation Cache Update `, MarketUpdateService.name);
-    }
-  }
 
 
 
