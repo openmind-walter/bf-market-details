@@ -1,4 +1,4 @@
-import { Injectable, InternalServerErrorException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import axios from 'axios';
 import { LoggerService } from 'src/common';
 import { MarketBettingType, MarketCatalogue, MarketStatus, } from 'src/models';
@@ -48,7 +48,7 @@ export class MarketDetailsService {
         return
     } catch (err) {
       this.logger.error(
-        `get Check market detils update: ${err}`,
+        `get check market detils update: ${err}`,
         MarketDetailsService.name,
       );
     }
@@ -106,7 +106,7 @@ export class MarketDetailsService {
 
       const saveMaketDetsils = await axios.post(`${process.env.API_SERVER_URL}/v1/api/market_details`, marketDetails)
       const marketId = saveMaketDetsils?.data?.result[0]?.INSERT_MARKET_DETAILS;
-      console.log('Market Deatils saved to DB', externalMarketId, marketCatalogue?.event?.id)
+      console.log('on save market deatils  ', externalMarketId, marketCatalogue?.event?.id, marketId, saveMaketDetsils?.data)
       if (marketId) {
         marketDetails.ID = Number(marketId)
         const marketCatalogueRunners = marketCatalogue.runners
@@ -114,25 +114,26 @@ export class MarketDetailsService {
           let selectionDetails: SelectionDetails = new SelectionDetails();
           selectionDetails.EXTERNAL_SELECTION_ID = runner?.selectionId;
           selectionDetails.SELECTION_NAME = runner?.runnerName;
-          const saveSelection = await axios.post(`${process.env.API_SERVER_URL}/v1/api/selection_details`, selectionDetails)
+          const saveSelection = await axios.post(`${process.env.API_SERVER_URL}/v1/api/selection_details`, selectionDetails);
+          console.log('on save selection ', externalMarketId, runner?.selectionId, saveSelection?.data)
           const selectionId = saveSelection?.data?.result[0]?.INSERT_SELECTION_DETAILS;
           if (selectionId) {
             let marketSelection: MarketSelection = new MarketSelection()
             marketSelection.SELECTION_DETAILS_ID = selectionId
             marketSelection.HANDICAP = runner?.handicap;
             marketSelection.MARKET_DETAILS_ID = marketId
-            await axios.post(`${process.env.API_SERVER_URL}/v1/api/market_selection`, marketSelection);
-
-          }else{
-             console.log('Error  in  creating market selection. ', externalMarketId, saveSelection)
+            const market_selection = await axios.post(`${process.env.API_SERVER_URL}/v1/api/market_selection`, marketSelection);
+            console.log('on save market_selection', externalMarketId, market_selection?.data)
+          } else {
+            console.error('Error in creating selection. ', externalMarketId, saveSelection?.data)
           }
         }))
         return marketDetails
       }
       else {
-         console.log("Error unable to create  MarketDetails" ,saveMaketDetsils)
+        console.error("Error unable to create  market details", saveMaketDetsils?.data)
         this.logger.error(
-          `Error unable to create  MarketDetails : `,
+          `Error unable to create  MarketDetails `,
           MarketDetailsService.name,
         );
         return null;
@@ -248,23 +249,20 @@ export class MarketDetailsService {
       const response = await axios.get(`${process.env.API_SERVER_URL}/v1/api/market_details/not_saved`);
       let betData = response?.data;
 
-
-
+      const marketNotFound = []
       if (betData?.result?.length > 0) {
         const updateCount = (
           await Promise.all(
             betData.result.map(async (b) => {
               const isUpdated = await this.getCheckMarketDetilsUpdate(b.MARKET_ID);
+              if (!isUpdated) marketNotFound.push(b.MARKET_ID);
               return isUpdated ? 1 : 0;
             })
           )
         ).reduce((acc, curr) => acc + curr, 0);
 
-        // console.log(
-        //   formatToCustomDateString(new Date()),
-        //   MarketDetailsService.name,
-        //   `Market details update :${updateCount} `
-        //       );      
+        if (marketNotFound.length > 0)
+          console.log(` market ${updateCount}:saved , not`, marketNotFound)
       }
 
     } catch (error) {
@@ -311,9 +309,7 @@ export class MarketDetailsService {
       const url = `${process.env.BF_REST_SERVER_URL}/bf/market_status`
       const params = { ids: marketIds.join(','), local };
       const response = await axios.get(url, { params });
-      const  market= (response?.data?.data && response?.data?.data?.length != 0) ? response.data?.data : null;
-        if(!market)  console.log("No market catalogue found for ",marketIds)
-       return market;
+      return (response?.data?.data && response?.data?.data?.length != 0) ? response.data?.data : null;
     } catch (error) {
       this.logger.error(`Get  Markets : ${error}`, MarketDetails.name);
     }
