@@ -15,7 +15,7 @@ export class MarketUpdateService implements OnModuleInit, OnModuleDestroy {
   async onModuleInit() {
     try {
       this.client = new Client({
-        connectionString: process.env.DATABASE_URL
+        connectionString: process.env.POSTGRES_URL
       });
       await this.client.connect();
 
