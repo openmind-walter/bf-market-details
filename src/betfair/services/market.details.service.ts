@@ -45,11 +45,9 @@ export class MarketDetailsService {
   async getCheckMarketDetilsUpdate(job: Job) {
     try {
       const { market_id } = job.data;
-      console.log(market_id)
       const market = await this.getMarkets([market_id]);
       if (market) { return await this.createMarketDetails(market); }
       else {
-        console.log(market_id)
         console.error(`Market Catalogue not found for id: ${market_id}`);
         return
       }

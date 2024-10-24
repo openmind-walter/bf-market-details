@@ -22,11 +22,10 @@ export class MarketUpdateService implements OnModuleInit, OnModuleDestroy {
       await this.client.connect();
 
       this.client.on('notification', async (msg) => {
-
         const payloadObject = JSON.parse(msg?.payload) as Placebet;
         console.log('========================================================================');
-        console.log('DB place bet notification ', payloadObject.SELECTION_ID, payloadObject.MARKET_ID, payloadObject.EVENT_ID)
-        this.marketDetailsService.add('save_market_details', payloadObject.MARKET_ID, {
+        console.log('DB place bet notification SELECTION: ', payloadObject.SELECTION_ID, ' MARKET_ID: ', payloadObject.MARKET_ID, ' EVENT_ID: ', payloadObject.EVENT_ID)
+        this.marketDetailsService.add('save_market_details', { market_id: payloadObject.MARKET_ID }, {
           removeOnComplete: true,
           removeOnFail: true,
           attempts: 2
