@@ -80,8 +80,8 @@ export class MarketDetailsService {
       if (!marketType) return null
       const market_type_id = marketType?.ID;
       let marketDetails = new MarketDetailsDTO();
-      const sport = await this.getSportbyEventTypeId(eventTypeId)
-      marketDetails.SPORT_ID = Number(sport?.ID);
+      // const sport = await this.getSportbyEventTypeId(eventTypeId)
+      marketDetails.SPORT_ID = Number(eventTypeId);
       marketDetails.EVENT_ID = marketCatalogue?.event?.id || ''; //to review
       let events = await this.getEventMarkets(externalMarketId)
       let eventIds = null;
