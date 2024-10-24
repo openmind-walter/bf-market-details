@@ -1,4 +1,3 @@
-import { Injectable } from '@nestjs/common';
 import axios from 'axios';
 import { LoggerService } from 'src/common';
 import { MarketBettingType, MarketCatalogue, MarketStatus, } from 'src/models';
@@ -8,8 +7,11 @@ import { arrayToObjectString, formatString, getIndex } from 'src/utlities';
 import { MarketDetails } from '../../models/marketDetails';
 import { SportType } from '../../models/sportType';
 import { MarketDetailsDTO } from '../dto/MarketDetails.dto';
+import { Process, Processor } from '@nestjs/bull';
+import { Job } from 'bull';
 
-@Injectable()
+
+@Processor('market_details')
 export class MarketDetailsService {
   constructor(private logger: LoggerService
   ) {
@@ -39,13 +41,16 @@ export class MarketDetailsService {
   }
 
 
-
-  async getCheckMarketDetilsUpdate(market_id) {
+  @Process('save_market_details')
+  async getCheckMarketDetilsUpdate(job: Job) {
     try {
+      const { market_id } = job.data;
+      console.log(market_id)
       const market = await this.getMarkets([market_id]);
       if (market) { return await this.createMarketDetails(market); }
       else {
-        console.error(`Market Catalogue not found for :${market_id}`);
+        console.log(market_id)
+        console.error(`Market Catalogue not found for id: ${market_id}`);
         return
       }
     } catch (err) {
@@ -93,7 +98,6 @@ export class MarketDetailsService {
 
       const marketName = formatString(marketCatalogue.marketName);
       marketDetails.PARENT_EVENTS_IDS = eventIds
-      marketDetails.COMPETITION_NAME
       marketDetails.EXTERNAL_MARKET_ID = externalMarketId;
       marketDetails.MARKET_NAME = marketName;
       marketDetails.MARKET_START_TIME = new Date(marketStartTime);

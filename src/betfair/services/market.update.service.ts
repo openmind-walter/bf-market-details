@@ -7,7 +7,9 @@ import { LoggerService } from 'src/common/logger.service';
 import { BetfairAccountData } from 'src/models/betfairAccountData';
 import { Placebet } from 'src/models/placebet';
 import { formatToCustomDateString } from 'src/utlities';
-import { MarketDetailsService } from './market.details.service';
+import { InjectQueue } from '@nestjs/bull';
+import { Queue } from 'bull';
+
 @Injectable()
 export class MarketUpdateService implements OnModuleInit, OnModuleDestroy {
   private client: Client;
@@ -20,9 +22,15 @@ export class MarketUpdateService implements OnModuleInit, OnModuleDestroy {
       await this.client.connect();
 
       this.client.on('notification', async (msg) => {
-        console.log('DB place bet notification ', msg)
+
         const payloadObject = JSON.parse(msg?.payload) as Placebet;
-        await this.marketDetailsService.getCheckMarketDetilsUpdate(payloadObject.MARKET_ID);
+        console.log('========================================================================');
+        console.log('DB place bet notification ', payloadObject.SELECTION_ID, payloadObject.MARKET_ID, payloadObject.EVENT_ID)
+        this.marketDetailsService.add('save_market_details', payloadObject.MARKET_ID, {
+          removeOnComplete: true,
+          removeOnFail: true,
+          attempts: 2
+        });
       });
       await this.client.query('LISTEN placebet');
 
@@ -39,7 +47,7 @@ export class MarketUpdateService implements OnModuleInit, OnModuleDestroy {
   constructor(
     private configService: ConfigService,
     private logger: LoggerService,
-    private marketDetailsService: MarketDetailsService,
+    @InjectQueue('market_details') private marketDetailsService: Queue
   ) {
     this.currencyUpdate();
     this.bfAccountBalanceUpdate()
@@ -126,7 +134,7 @@ export class MarketUpdateService implements OnModuleInit, OnModuleDestroy {
             return axios.post(url, data);
           })
         );
-        res?.map(s => console.log(`Bf Account balances ${type} type  updated`, accounts, s?.data));
+        // res?.map(s => console.log(`Bf Account balances ${type} type  updated`, accounts, s?.data));
         console.log(formatToCustomDateString(new Date()), MarketUpdateService.name, `Bf Account balances ${type} type  updated`);
       }
     } catch (error) {

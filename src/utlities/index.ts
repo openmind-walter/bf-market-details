@@ -1,5 +1,5 @@
 
-import { parseISO,  isBefore, isEqual, addDays,format  } from 'date-fns';
+import { parseISO, isBefore, isEqual, addDays, format } from 'date-fns';
 import { fromZonedTime } from 'date-fns-tz'
 
 
@@ -29,15 +29,14 @@ export function arrayToObjectString(arr: number[]): string {
   return `${obj}}`;
 }
 
-export  function  sleep(ms: number): Promise<void> {
+export function sleep(ms: number): Promise<void> {
   return new Promise(resolve => setTimeout(resolve, ms));
 }
 
 
-export function getUkDate(date:Date)
-{
- 
-  return fromZonedTime (date, 'Europe/London');
+export function getUkDate(date: Date) {
+
+  return fromZonedTime(date, 'Europe/London');
 
 }
 
@@ -49,9 +48,13 @@ export function formatToCustomDateString(date: Date): string {
 }
 
 export function formatString(input: string): string {
-  if(!input)  return  input
+  if (!input) return input
   const trimmedString = input.trim();
   const escapedString = trimmedString.replace(/'/g, "''");
-  const formattedString = ''+`${escapedString}`;
+  const formattedString = '' + `${escapedString}`;
   return formattedString;
+}
+
+export function getSanitizedRedisUrl(redisUrl: string): string {
+  return redisUrl && redisUrl.endsWith('/') ? redisUrl.slice(0, -1) : redisUrl;
 }
