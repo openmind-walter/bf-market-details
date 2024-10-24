@@ -4,8 +4,8 @@ import { LoggerService } from 'src/common';
 import { MarketBettingType, MarketCatalogue, MarketStatus, } from 'src/models';
 import { READY_FOR_SETTLEMENT_STATES } from 'src/models/marketStatus';
 import { MarketSelection, SelectionDetails } from 'src/models/selectionDetails';
-import { arrayToObjectString, formatString, formatToCustomDateString, getIndex } from 'src/utlities';
-import { MarketDetails, MarketType } from '../../models/marketDetails';
+import { arrayToObjectString, formatString, getIndex } from 'src/utlities';
+import { MarketDetails } from '../../models/marketDetails';
 import { SportType } from '../../models/sportType';
 import { MarketDetailsDTO } from '../dto/MarketDetails.dto';
 
@@ -25,7 +25,7 @@ export class MarketDetailsService {
       if (!marketCatalogue) return
       const marketDetails = (await axios.get(`${process.env.API_SERVER_URL}/v1/api/market_details/byEvent/${marketCatalogue?.event?.id?.toString()}/${marketCatalogue.marketId}`))?.data?.result[0];
       if (marketDetails) return
-      if (marketDetails) return await this.getWithDirtyCheckingInspection(marketCatalogue, marketDetails)
+      // if (marketDetails) return await this.getWithDirtyCheckingInspection(marketCatalogue, marketDetails)
       return await this.addMarketDetails(marketCatalogue)
     }
     catch (error) {
@@ -44,8 +44,10 @@ export class MarketDetailsService {
     try {
       const market = await this.getMarkets([market_id]);
       if (market) { return await this.createMarketDetails(market); }
-      else
+      else {
+        console.error(`Market Catalogue not found for :${market_id}`);
         return
+      }
     } catch (err) {
       this.logger.error(
         `get check market detils update: ${err}`,
@@ -244,39 +246,36 @@ export class MarketDetailsService {
   }
 
 
-  async checkUpdateFromPlaceBet() {
-    try {
-      const response = await axios.get(`${process.env.API_SERVER_URL}/v1/api/market_details/not_saved`);
-      let betData = response?.data;
+  // async checkUpdateFromPlaceBet() {
+  //   try {
+  //     const response = await axios.get(`${process.env.API_SERVER_URL}/v1/api/market_details/not_saved`);
+  //     let betData = response?.data;
 
-      const marketNotFound = []
-      if (betData?.result?.length > 0) {
-        const updateCount = (
-          await Promise.all(
-            betData.result.map(async (b) => {
-              const isUpdated = await this.getCheckMarketDetilsUpdate(b.MARKET_ID);
-              if (!isUpdated) marketNotFound.push(b.MARKET_ID);
-              return isUpdated ? 1 : 0;
-            })
-          )
-        ).reduce((acc, curr) => acc + curr, 0);
+  //     const marketNotFound = []
+  //     if (betData?.result?.length > 0) {
+  //       const updateCount = (
+  //         await Promise.all(
+  //           betData.result.map(async (b) => {
+  //             const isUpdated = await this.getCheckMarketDetilsUpdate(b.MARKET_ID);
+  //             if (!isUpdated) marketNotFound.push(b.MARKET_ID);
+  //             return isUpdated ? 1 : 0;
+  //           })
+  //         )
+  //       ).reduce((acc, curr) => acc + curr, 0);
 
-        if (marketNotFound.length > 0)
-          console.log(` market ${updateCount}:saved , not`, marketNotFound)
-      }
+  //       if (marketNotFound.length > 0)
+  //         console.log(` market ${updateCount}:saved , not`, marketNotFound)
+  //     }
 
-    } catch (error) {
-      this.logger.error(
-        `check Update From PlaceBet: ${error}`,
-        MarketDetailsService.name,
-      );
-    }
-  }
+  //   } catch (error) {
+  //     this.logger.error(
+  //       `check Update From PlaceBet: ${error}`,
+  //       MarketDetailsService.name,
+  //     );
+  //   }
+  // }
 
-  async addMarketById(id) {
-    return await this.getCheckMarketDetilsUpdate(id)
 
-  }
 
 
   private async getEventMarkets(id, local = 'en') {
