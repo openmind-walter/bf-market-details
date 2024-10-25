@@ -4,7 +4,7 @@ import { MarketBettingType, MarketCatalogue, MarketStatus, } from 'src/models';
 import { READY_FOR_SETTLEMENT_STATES } from 'src/models/marketStatus';
 import { MarketSelection, SelectionDetails } from 'src/models/selectionDetails';
 import { arrayToObjectString, formatString, getIndex } from 'src/utlities';
-import { MarketDetails } from '../../models/marketDetails';
+import { MarketDetailGet, MarketDetails } from '../../models/marketDetails';
 import { SportType } from '../../models/sportType';
 import { MarketDetailsDTO } from '../dto/MarketDetails.dto';
 import { Process, Processor } from '@nestjs/bull';
@@ -25,8 +25,12 @@ export class MarketDetailsService {
   async createMarketDetails(marketCatalogue: MarketCatalogue) {
     try {
       if (!marketCatalogue) return
-      const marketDetails = (await axios.get(`${process.env.API_SERVER_URL}/v1/api/market_details/byEvent/${marketCatalogue?.event?.id?.toString()}/${marketCatalogue.marketId}`))?.data?.result[0];
-      if (marketDetails) return
+      console.log(`${marketCatalogue?.event?.id?.toString()}/${marketCatalogue.marketId}`)
+      const marketDetails = (await axios.get(`${process.env.API_SERVER_URL}/v1/api/market_details/byEvent/${marketCatalogue?.event?.id?.toString()}/${marketCatalogue.marketId}`))?.data?.result;
+      const marketDeatailsData = (marketDetails?.length ? marketDetails : []) as MarketDetailGet[]
+      if (marketDeatailsData.length == 0) return
+      const marketDeatail = marketDeatailsData.filter(m => m.EVENT_ID == marketCatalogue.event.id && m.EXTERNAL_MARKET_ID == marketCatalogue.marketId);
+      if (marketDeatail) return;
       // if (marketDetails) return await this.getWithDirtyCheckingInspection(marketCatalogue, marketDetails)
       return await this.addMarketDetails(marketCatalogue)
     }
@@ -119,7 +123,7 @@ export class MarketDetailsService {
           selectionDetails.EXTERNAL_SELECTION_ID = runner?.selectionId;
           selectionDetails.SELECTION_NAME = runner?.runnerName;
           const saveSelection = await axios.post(`${process.env.API_SERVER_URL}/v1/api/selection_details`, selectionDetails);
-          console.log('on save selection ', externalMarketId, runner?.selectionId, saveSelection?.data)
+          // console.log('on save selection ', externalMarketId, runner?.selectionId, saveSelection?.data)
           const selectionId = saveSelection?.data?.result[0]?.INSERT_SELECTION_DETAILS;
           if (selectionId) {
             let marketSelection: MarketSelection = new MarketSelection()
@@ -127,7 +131,7 @@ export class MarketDetailsService {
             marketSelection.HANDICAP = runner?.handicap;
             marketSelection.MARKET_DETAILS_ID = marketId
             const market_selection = await axios.post(`${process.env.API_SERVER_URL}/v1/api/market_selection`, marketSelection);
-            console.log('on save market_selection', externalMarketId, market_selection?.data)
+            // console.log('on save market_selection', externalMarketId, market_selection?.data)
           } else {
             console.error('Error in creating selection. ', externalMarketId, saveSelection?.data)
           }
