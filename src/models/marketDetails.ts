@@ -20,9 +20,9 @@ export class MarketDetails {
   groupId?: number;
   eventId?: number;
   marketId?: number;
-  market_status? :MarketStatus
-  number_of_winners?:number
-  market_type_id?:number
+  market_status?: MarketStatus
+  number_of_winners?: number
+  market_type_id?: number
 }
 
 export class MarketType {
@@ -33,3 +33,8 @@ export class MarketType {
 }
 
 
+export class MarketDetailGet {
+  EVENT_ID: string;
+  EXTERNAL_MARKET_ID: string;
+  ID: number;
+}

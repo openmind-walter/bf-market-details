@@ -1,15 +1,17 @@
-import { Injectable } from '@nestjs/common';
 import axios from 'axios';
 import { LoggerService } from 'src/common';
 import { MarketBettingType, MarketCatalogue, MarketStatus, } from 'src/models';
 import { READY_FOR_SETTLEMENT_STATES } from 'src/models/marketStatus';
 import { MarketSelection, SelectionDetails } from 'src/models/selectionDetails';
 import { arrayToObjectString, formatString, getIndex } from 'src/utlities';
-import { MarketDetails } from '../../models/marketDetails';
+import { MarketDetailGet, MarketDetails } from '../../models/marketDetails';
 import { SportType } from '../../models/sportType';
 import { MarketDetailsDTO } from '../dto/MarketDetails.dto';
+import { Process, Processor } from '@nestjs/bull';
+import { Job } from 'bull';
 
-@Injectable()
+
+@Processor('market_details')
 export class MarketDetailsService {
   constructor(private logger: LoggerService
   ) {
@@ -23,8 +25,11 @@ export class MarketDetailsService {
   async createMarketDetails(marketCatalogue: MarketCatalogue) {
     try {
       if (!marketCatalogue) return
-      const marketDetails = (await axios.get(`${process.env.API_SERVER_URL}/v1/api/market_details/byEvent/${marketCatalogue?.event?.id?.toString()}/${marketCatalogue.marketId}`))?.data?.result[0];
-      if (marketDetails) return
+
+      const marketDetails = (await axios.get(`${process.env.API_SERVER_URL}/v1/api/market_details/byEvent/${marketCatalogue?.event?.id?.toString()}/${marketCatalogue.marketId}`))?.data?.result;
+      const marketDeatailsData = (marketDetails?.length ? marketDetails : []) as MarketDetailGet[]
+      const marketDeatail = marketDeatailsData.find(m => m.EVENT_ID == marketCatalogue.event.id && m.EXTERNAL_MARKET_ID == marketCatalogue.marketId);
+      if (marketDeatail) return;
       // if (marketDetails) return await this.getWithDirtyCheckingInspection(marketCatalogue, marketDetails)
       return await this.addMarketDetails(marketCatalogue)
     }
@@ -39,13 +44,14 @@ export class MarketDetailsService {
   }
 
 
-
-  async getCheckMarketDetilsUpdate(market_id) {
+  @Process('save_market_details')
+  async getCheckMarketDetilsUpdate(job: Job) {
     try {
+      const { market_id } = job.data;
       const market = await this.getMarkets([market_id]);
       if (market) { return await this.createMarketDetails(market); }
       else {
-        console.error(`Market Catalogue not found for :${market_id}`);
+        console.error(`Market Catalogue not found for id: ${market_id}`);
         return
       }
     } catch (err) {
@@ -80,8 +86,8 @@ export class MarketDetailsService {
       if (!marketType) return null
       const market_type_id = marketType?.ID;
       let marketDetails = new MarketDetailsDTO();
-      const sport = await this.getSportbyEventTypeId(eventTypeId)
-      marketDetails.SPORT_ID = Number(sport?.ID);
+      // const sport = await this.getSportbyEventTypeId(eventTypeId)
+      marketDetails.SPORT_ID = Number(eventTypeId);
       marketDetails.EVENT_ID = marketCatalogue?.event?.id || ''; //to review
       let events = await this.getEventMarkets(externalMarketId)
       let eventIds = null;
@@ -93,7 +99,6 @@ export class MarketDetailsService {
 
       const marketName = formatString(marketCatalogue.marketName);
       marketDetails.PARENT_EVENTS_IDS = eventIds
-      marketDetails.COMPETITION_NAME
       marketDetails.EXTERNAL_MARKET_ID = externalMarketId;
       marketDetails.MARKET_NAME = marketName;
       marketDetails.MARKET_START_TIME = new Date(marketStartTime);
@@ -117,7 +122,7 @@ export class MarketDetailsService {
           selectionDetails.EXTERNAL_SELECTION_ID = runner?.selectionId;
           selectionDetails.SELECTION_NAME = runner?.runnerName;
           const saveSelection = await axios.post(`${process.env.API_SERVER_URL}/v1/api/selection_details`, selectionDetails);
-          console.log('on save selection ', externalMarketId, runner?.selectionId, saveSelection?.data)
+          // console.log('on save selection ', externalMarketId, runner?.selectionId, saveSelection?.data)
           const selectionId = saveSelection?.data?.result[0]?.INSERT_SELECTION_DETAILS;
           if (selectionId) {
             let marketSelection: MarketSelection = new MarketSelection()
@@ -125,7 +130,7 @@ export class MarketDetailsService {
             marketSelection.HANDICAP = runner?.handicap;
             marketSelection.MARKET_DETAILS_ID = marketId
             const market_selection = await axios.post(`${process.env.API_SERVER_URL}/v1/api/market_selection`, marketSelection);
-            console.log('on save market_selection', externalMarketId, market_selection?.data)
+            // console.log('on save market_selection', externalMarketId, market_selection?.data)
           } else {
             console.error('Error in creating selection. ', externalMarketId, saveSelection?.data)
           }
