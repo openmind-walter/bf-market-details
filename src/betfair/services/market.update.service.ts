@@ -35,7 +35,6 @@ export class MarketUpdateService implements OnModuleInit, OnModuleDestroy {
 
     } catch (err) {
       this.logger.error(` subscribe placebet databse notification : can't connect  to database`, MarketUpdateService.name);
-      process.exit(0)
     }
 
   }
@@ -84,7 +83,6 @@ export class MarketUpdateService implements OnModuleInit, OnModuleDestroy {
       }
     } catch (err) {
       this.logger.error(`Failed to update currency: ${err.message}`, MarketUpdateService.name);
-      process.exit(0)
     }
   }
 
@@ -118,7 +116,6 @@ export class MarketUpdateService implements OnModuleInit, OnModuleDestroy {
 
     } catch (err) {
       this.logger.error(` bf AccountBalance Update`, MarketUpdateService.name);
-      process.exit(0)
     }
   }
 
@@ -141,7 +138,6 @@ export class MarketUpdateService implements OnModuleInit, OnModuleDestroy {
       }
     } catch (error) {
       this.logger.error(` update Account Balances ${error}`, MarketUpdateService.name);
-      process.exit(0)
     }
   }
 
