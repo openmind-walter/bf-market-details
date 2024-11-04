@@ -35,6 +35,7 @@ export class MarketUpdateService implements OnModuleInit, OnModuleDestroy {
 
     } catch (err) {
       this.logger.error(` subscribe placebet databse notification : can't connect  to database`, MarketUpdateService.name);
+        process.exit(0);
     }
 
   }
