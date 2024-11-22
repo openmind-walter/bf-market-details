@@ -1,7 +1,7 @@
 import { HttpModule } from '@nestjs/axios';
 import { Module } from '@nestjs/common';
 import { ScheduleModule } from '@nestjs/schedule';
-import { LoggerService } from "../common/logger.service"
+import { LoggerService } from '../common/logger.service';
 import { MarketDetailsService } from './services/market.details.service';
 import { MarketUpdateService } from './services/market.update.service';
 import { SportService } from './services/sport.details.service';
@@ -9,13 +9,17 @@ import { RedisModule } from 'src/redis/redis.module';
 import { BullModule } from '@nestjs/bull';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { getSanitizedRedisUrl } from 'src/utlities';
+import { SbMarketDetailsService } from './services/sb.market.details.service ';
+
 
 @Module({
   providers: [
     LoggerService,
     MarketUpdateService,
     MarketDetailsService,
-    SportService],
+    SbMarketDetailsService,
+    SportService,
+  ],
   imports: [
     HttpModule,
     RedisModule,
@@ -32,13 +36,30 @@ import { getSanitizedRedisUrl } from 'src/utlities';
       }),
       inject: [ConfigService],
     }),
-    BullModule.registerQueue({
-      name: 'market_details',
-      defaultJobOptions: {
-        removeOnComplete: true,
-        removeOnFail: true,
+    BullModule.registerQueue(
+      {
+        name: 'market_details',
+        defaultJobOptions: {
+          removeOnComplete: true,
+          removeOnFail: true,
+        },
+        limiter: {
+          max: 1000,
+          duration: 60000,
+        },
       },
-    }),
-  ]
+      {
+        name: 'sb_market_details',
+        defaultJobOptions: {
+          removeOnComplete: true,
+          removeOnFail: true,
+        },
+        limiter: {
+          max: 1000,
+          duration: 60000,
+        },
+      },
+    ),
+  ],
 })
-export class BetfairModule { }
+export class MarketModule { }

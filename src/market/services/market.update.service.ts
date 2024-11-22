@@ -9,12 +9,14 @@ import { Placebet } from 'src/models/placebet';
 import { formatToCustomDateString } from 'src/utlities';
 import { InjectQueue } from '@nestjs/bull';
 import { Queue } from 'bull';
+import { SBType } from 'src/models';
 
 @Injectable()
 export class MarketUpdateService implements OnModuleInit, OnModuleDestroy {
   private client: Client;
 
   async onModuleInit() {
+    // save market derails  on   place bet
     try {
       this.client = new Client({
         connectionString: process.env.POSTGRES_URL
@@ -23,31 +25,56 @@ export class MarketUpdateService implements OnModuleInit, OnModuleDestroy {
 
       this.client.on('notification', async (msg) => {
         const payloadObject = JSON.parse(msg?.payload) as Placebet;
-        console.log('========================================================================');
-        console.log('DB place bet notification SELECTION: ', payloadObject.SELECTION_ID, ' MARKET_ID: ', payloadObject.MARKET_ID, ' EVENT_ID: ', payloadObject.EVENT_ID)
-        this.marketDetailsService.add('save_market_details', { market_id: payloadObject.MARKET_ID }, {
-          removeOnComplete: true,
-          removeOnFail: true,
-          attempts: 2
-        });
+        if (msg.channel === 'placebet') {
+          console.log('========================================================================');
+          console.log('DB place bet notification SELECTION: ', payloadObject.SELECTION_ID, ' MARKET_ID: ', payloadObject.MARKET_ID, ' EVENT_ID: ', payloadObject.EVENT_ID)
+          this.marketDetailsService.add('save_market_details', { market_id: payloadObject.MARKET_ID }, {
+            removeOnComplete: true,
+            removeOnFail: true,
+            attempts: 2
+          });
+        }
+
+        if (msg.channel === 'sb_placebet') {
+          switch (payloadObject.BETTING_TYPE) {
+            case SBType.BOOKMAKER:
+              {
+                this.sbMarketDetailsService.add('save_market_details_book_maker',
+                  { market_id: payloadObject.MARKET_ID, event_id: payloadObject.EVENT_ID, sport_id: payloadObject.SPORT_ID }, {
+                  removeOnComplete: true,
+                  removeOnFail: true,
+                  attempts: 2
+                })
+              }
+            case SBType.FANCY:
+              {
+                this.sbMarketDetailsService.add('save_market_details_fancy',
+                  { market_id: payloadObject.MARKET_ID, event_id: payloadObject.EVENT_ID, sport_id: payloadObject.SPORT_ID }, {
+                  removeOnComplete: true,
+                  removeOnFail: true,
+                  attempts: 2
+                })
+              }
+            default:
+              break;
+          }
+        }
       });
       await this.client.query('LISTEN placebet');
-
+      await this.client.query('LISTEN sb_placebet');
     } catch (err) {
       this.logger.error(` subscribe placebet databse notification : can't connect  to database`, MarketUpdateService.name);
-        process.exit(0);
+      process.exit(1);
     }
 
   }
 
-  async onModuleDestroy() {
-    await this.client.end();
-    console.log('Disconnected from PostgreSQL');
-  }
+
   constructor(
     private configService: ConfigService,
     private logger: LoggerService,
-    @InjectQueue('market_details') private marketDetailsService: Queue
+    @InjectQueue('market_details') private marketDetailsService: Queue,
+    @InjectQueue('sb_market_details') private sbMarketDetailsService: Queue
   ) {
     this.currencyUpdate();
     this.bfAccountBalanceUpdate()
@@ -55,6 +82,10 @@ export class MarketUpdateService implements OnModuleInit, OnModuleDestroy {
 
 
 
+  async onModuleDestroy() {
+    await this.client.end();
+    console.log('Disconnected from PostgreSQL');
+  }
 
 
 
@@ -86,19 +117,6 @@ export class MarketUpdateService implements OnModuleInit, OnModuleDestroy {
       this.logger.error(`Failed to update currency: ${err.message}`, MarketUpdateService.name);
     }
   }
-
-
-
-  // @Cron(`*/${process.env.MARKET_CORN_MINUTE ?? 1} * * * *`)
-  // async updateMarketDetails() {
-  //   try {
-  //     await this.marketDetailsService.checkUpdateFromPlaceBet()
-  //   } catch (err) {
-  //     this.logger.error(` update Market details`, MarketUpdateService.name);
-  //   }
-  // }
-
-
 
 
 
@@ -141,13 +159,5 @@ export class MarketUpdateService implements OnModuleInit, OnModuleDestroy {
       this.logger.error(` update Account Balances ${error}`, MarketUpdateService.name);
     }
   }
-
-
-
-
-
-
-
-
 
 }
