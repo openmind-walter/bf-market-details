@@ -3,7 +3,7 @@ import { createLogger, format, transports } from 'winston';
 const { combine, timestamp, printf } = format;
 
 const myFormat = printf(({ level, message, timestamp, stack_trace }) => {
-  return `${timestamp} [${level.toUpperCase()}] BF-REST ${stack_trace} - ${message}`;
+  return `${timestamp} [${level.toUpperCase()}] MARKET DETAILS ${stack_trace} - ${message}`;
 });
 
 @Injectable()
@@ -21,7 +21,7 @@ export class LoggerService {
     this.logger.error({ message, stack_trace });
   }
 
-  info(data , stack_trace) {
-    this.logger.info(data);
+  info(message, stack_trace) {
+    this.logger.info({ message, stack_trace });
   }
 }
