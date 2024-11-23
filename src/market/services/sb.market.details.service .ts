@@ -194,8 +194,8 @@ export class SbMarketDetailsService {
 
   private async addFancyMarketDetails(fancyMarket: FancyEventMarket, eventId: string, sport_id): Promise<MarketDetailsDTO> {
     try {
-      const externalMarketId = `${fancyMarket.ninewMarketId}`;
-      const marketStartTime = new Date();
+      const externalMarketId = `${fancyMarket?.id}`;
+      const marketStartTime = fancyMarket?.auto_suspend_time ?? new Date();
       const marketTypeName = "Fancy"
       if (!marketTypeName) return null
       const marketType = await this.createOrGetMarketType(marketTypeName);
@@ -206,7 +206,7 @@ export class SbMarketDetailsService {
       marketDetails.EVENT_ID = eventId;
       let eventIds = null;
       let parentEventName = ''
-      const marketName = formatString(fancyMarket.marketName);
+      const marketName = formatString(fancyMarket?.name);
       marketDetails.PARENT_EVENTS_IDS = eventIds
       marketDetails.EXTERNAL_MARKET_ID = externalMarketId;
       marketDetails.MARKET_NAME = marketName;
