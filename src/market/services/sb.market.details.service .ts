@@ -78,7 +78,7 @@ export class SbMarketDetailsService {
 
   private async addBookMakerMarketDetails(bookMakerMarket: BookmakerData, eventTypeId): Promise<MarketDetailsDTO> {
     try {
-      const externalMarketId = `${bookMakerMarket.bookmaker_id}`;
+      const externalMarketId = `${bookMakerMarket.market_id}`;
       const eventId = bookMakerMarket.event_id;
       const marketStartTime = new Date()
       const marketTypeName = "Book Maker"
