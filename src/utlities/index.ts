@@ -58,3 +58,9 @@ export function formatString(input: string): string {
 export function getSanitizedRedisUrl(redisUrl: string): string {
   return redisUrl && redisUrl.endsWith('/') ? redisUrl.slice(0, -1) : redisUrl;
 }
+
+
+export function makeUniqueItems(input: string): string {
+  const uniqueItems = [...new Set(input.split(','))];
+  return uniqueItems.join(',');
+}

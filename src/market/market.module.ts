@@ -10,6 +10,7 @@ import { BullModule } from '@nestjs/bull';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { getSanitizedRedisUrl } from 'src/utlities';
 import { SbMarketDetailsService } from './services/sb.market.details.service ';
+import { WhiteLabelBMervice } from './services/whiteLabelBMservice';
 
 
 @Module({
@@ -19,6 +20,7 @@ import { SbMarketDetailsService } from './services/sb.market.details.service ';
     MarketDetailsService,
     SbMarketDetailsService,
     SportService,
+    WhiteLabelBMervice,
   ],
   imports: [
     HttpModule,

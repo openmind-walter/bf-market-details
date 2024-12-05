@@ -1,0 +1,95 @@
+import { Injectable, OnModuleInit } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import axios from 'axios';
+import { Client } from 'pg';
+import { LoggerService } from 'src/common';
+import configuration from 'src/configuration';
+import { ActiveBookmakerWL, BookmakerWLChange } from 'src/models';
+import { RedisMultiService } from 'src/redis/redis.multi.service';
+import { formatToCustomDateString, makeUniqueItems } from 'src/utlities';
+
+
+const BOOKMARKER_REDIS_FIELD = "bookmaker_ids"
+@Injectable()
+export class WhiteLabelBMervice implements OnModuleInit {
+  private client: Client;
+
+  constructor(private logger: LoggerService, private configService: ConfigService, private redisMultiService: RedisMultiService) { }
+
+  async onModuleInit() {
+    await this.getAllActiveOfWhiteLabelsBM();
+    await this.subscribeDBWLBMUpdate();
+  }
+
+
+  async getAllActiveOfWhiteLabelsBM() {
+    try {
+      const response = await axios.get(`${this.configService.get('API_SERVER_URL')}/v1/api/white_label_active_bookmaker`);
+      const activeBookmakerWLs = response?.data?.result as ActiveBookmakerWL[]
+      if (activeBookmakerWLs) {
+        await Promise.all(activeBookmakerWLs.map(b => this.redisMultiService.hset(configuration.redis.client.clientFrontEnd,
+          b.DOMAIN_NAME, BOOKMARKER_REDIS_FIELD, makeUniqueItems(b.BOOKMAKER_IDS))))
+        console.log(formatToCustomDateString(new Date()), WhiteLabelBMervice.name, `active bookmaker updated  for  white labels`);
+      }
+
+    } catch (err) {
+      this.logger.error(`update active Of white label ${err}`, WhiteLabelBMervice.name);
+    }
+  }
+
+
+  async updateCahedWhiteLabelBookMaker(domain_name: string) {
+    try {
+      console.log(`${this.configService.get('API_SERVER_URL')}/v1/api/white_label_active_bookmaker/${domain_name}`)
+      const response = await axios.get(`${this.configService.get('API_SERVER_URL')}/v1/api/white_label_active_bookmaker/${domain_name}`);
+      const bmWLS = (response?.data?.result?.length ? response?.data?.result[0] : null) as ActiveBookmakerWL
+      if (bmWLS) {
+        await this.redisMultiService.hset(configuration.redis.client.clientFrontEnd,
+          bmWLS.DOMAIN_NAME, BOOKMARKER_REDIS_FIELD, makeUniqueItems(bmWLS.BOOKMAKER_IDS))
+      }
+    } catch (err) {
+      this.logger.error(`get  a white label bookMaker ${err}`, WhiteLabelBMervice.name);
+    }
+  }
+
+  async getWhiteLabeBookMaker(domain_name: string) {
+    try {
+      const response = await this.redisMultiService.hGet(configuration.redis.client.clientFrontEnd, domain_name, BOOKMARKER_REDIS_FIELD)
+      return response ? makeUniqueItems(response) : [];
+    } catch (err) {
+      this.logger.error(`get white label's bookMaker ${err}`, WhiteLabelBMervice.name);
+    }
+  }
+
+
+
+
+  async subscribeDBWLBMUpdate() {
+    try {
+      try {
+        this.client = new Client({
+          connectionString: process.env.POSTGRES_URL
+        });
+        await this.client.connect();
+        this.client.on('notification', async (data) => {
+          console.log("WL active bookmaker status change", data)
+          try {
+            const bmWLChange = JSON.parse(data?.payload) as BookmakerWLChange;
+            console.log("WL active bookmaker status change", bmWLChange);
+            if (!bmWLChange) return;
+            await this.updateCahedWhiteLabelBookMaker(bmWLChange.domain_name);
+          } catch (err) {
+            this.logger.error(` On active sport  update of  white labels ${err}`, WhiteLabelBMervice.name);
+          }
+        });
+        await this.client.query('LISTEN wl_supported_bookmaker');
+
+      } catch (err) {
+        this.logger.error(` subscribe placebet databse notification : can't connect  to database`, WhiteLabelBMervice.name);
+      }
+
+    } catch (err) {
+      this.logger.error(`subscribe DB Sport Update ${err}`, WhiteLabelBMervice.name);
+    }
+  }
+}
