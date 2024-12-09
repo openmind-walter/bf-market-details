@@ -11,7 +11,7 @@ import { formatToCustomDateString, makeUniqueItems } from 'src/utlities';
 
 const BOOKMARKER_REDIS_FIELD = "bookmaker_ids"
 @Injectable()
-export class WhiteLabelBMervice implements OnModuleInit {
+export class WhiteLabelBMService implements OnModuleInit {
   private client: Client;
 
   constructor(private logger: LoggerService, private configService: ConfigService, private redisMultiService: RedisMultiService) { }
@@ -29,11 +29,11 @@ export class WhiteLabelBMervice implements OnModuleInit {
       if (activeBookmakerWLs) {
         await Promise.all(activeBookmakerWLs.map(b => this.redisMultiService.hset(configuration.redis.client.clientFrontEnd,
           b.DOMAIN_NAME, BOOKMARKER_REDIS_FIELD, makeUniqueItems(b.BOOKMAKER_IDS))))
-        console.log(formatToCustomDateString(new Date()), WhiteLabelBMervice.name, `active bookmaker updated  for  white labels`);
+        console.log(formatToCustomDateString(new Date()), WhiteLabelBMService.name, `active bookmaker updated  for  white labels`);
       }
 
     } catch (err) {
-      this.logger.error(`update active Of white label ${err}`, WhiteLabelBMervice.name);
+      this.logger.error(`update active Of white label ${err}`, WhiteLabelBMService.name);
     }
   }
 
@@ -48,7 +48,7 @@ export class WhiteLabelBMervice implements OnModuleInit {
           bmWLS.DOMAIN_NAME, BOOKMARKER_REDIS_FIELD, makeUniqueItems(bmWLS.BOOKMAKER_IDS))
       }
     } catch (err) {
-      this.logger.error(`get  a white label bookMaker ${err}`, WhiteLabelBMervice.name);
+      this.logger.error(`get  a white label bookMaker ${err}`, WhiteLabelBMService.name);
     }
   }
 
@@ -57,7 +57,7 @@ export class WhiteLabelBMervice implements OnModuleInit {
       const response = await this.redisMultiService.hGet(configuration.redis.client.clientFrontEnd, domain_name, BOOKMARKER_REDIS_FIELD)
       return response ? makeUniqueItems(response) : [];
     } catch (err) {
-      this.logger.error(`get white label's bookMaker ${err}`, WhiteLabelBMervice.name);
+      this.logger.error(`get white label's bookMaker ${err}`, WhiteLabelBMService.name);
     }
   }
 
@@ -79,17 +79,17 @@ export class WhiteLabelBMervice implements OnModuleInit {
             if (!bmWLChange) return;
             await this.updateCahedWhiteLabelBookMaker(bmWLChange.domain_name);
           } catch (err) {
-            this.logger.error(` On active sport  update of  white labels ${err}`, WhiteLabelBMervice.name);
+            this.logger.error(` On active sport  update of  white labels ${err}`, WhiteLabelBMService.name);
           }
         });
         await this.client.query('LISTEN wl_supported_bookmaker');
 
       } catch (err) {
-        this.logger.error(` subscribe placebet databse notification : can't connect  to database`, WhiteLabelBMervice.name);
+        this.logger.error(` subscribe placebet databse notification : can't connect  to database`, WhiteLabelBMService.name);
       }
 
     } catch (err) {
-      this.logger.error(`subscribe DB Sport Update ${err}`, WhiteLabelBMervice.name);
+      this.logger.error(`subscribe DB Sport Update ${err}`, WhiteLabelBMService.name);
     }
   }
 }
