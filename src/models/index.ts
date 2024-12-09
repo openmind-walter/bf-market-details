@@ -20,5 +20,18 @@ export class BookmakerWLChange {
 
 
 
+export enum Side {
+    LAY = "LAY",
+    BACK = "BACK"
+}
+
+
+export enum BFBetResult {
+    LOST = "LOST",
+    WON = "WON",
+    null = null,
+    VOID = "VOID"
+}
+
 
 

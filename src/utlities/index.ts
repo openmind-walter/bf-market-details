@@ -1,6 +1,7 @@
 
 import { parseISO, isBefore, isEqual, addDays, format } from 'date-fns';
 import { fromZonedTime } from 'date-fns-tz'
+import { BFBetGroupedByAccount, BFBetSettledLookback } from 'src/models/bfBetSettledLookback';
 
 
 
@@ -63,4 +64,15 @@ export function getSanitizedRedisUrl(redisUrl: string): string {
 export function makeUniqueItems(input: string): string {
   const uniqueItems = [...new Set(input.split(','))];
   return uniqueItems.join(',');
+}
+
+export function groupByBFAccount(bets: BFBetSettledLookback[]): BFBetGroupedByAccount {
+  return bets.reduce((grouped, bet) => {
+    const bf_username = bet.BF_ACCOUNT;
+    if (!grouped[bf_username]) {
+      grouped[bf_username] = [];
+    }
+    grouped[bf_username].push(bet);
+    return grouped;
+  }, {} as BFBetGroupedByAccount);
 }
