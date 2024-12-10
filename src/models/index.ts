@@ -27,10 +27,10 @@ export enum Side {
 
 
 export enum BFBetResult {
-    LOST = "LOST",
-    WON = "WON",
+    LOST = 'LOST',
+    WON = 'WON',
     null = null,
-    VOID = "VOID"
+    VOID = 'VOID'
 }
 
 

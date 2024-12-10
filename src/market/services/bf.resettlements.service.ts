@@ -23,6 +23,7 @@ export class BFResettlementsService implements OnModuleInit {
   @Cron(`0 0 */${process.env.BF_RESETTLEMENT_CORN_HOUR ?? 1} * * *`)
   async checkResettlements() {
     try {
+      const PROVIDER = 'BF'
       const bets = await this.getBfsettledPlaceBetLookBack();
       if (bets.length > 0) {
         const betsByBFAccount = groupByBFAccount(bets);
@@ -39,16 +40,17 @@ export class BFResettlementsService implements OnModuleInit {
               bf_username: bfUsername,
               betStatus
             });
-
             for (const settledBet of settledPlaceBets) {
               try {
-                const originalBet = accountBets.find(bet => bet.BF_BET_ID === settledBet.betId);
+                const originalBet = accountBets.find(bet => bet.BF_BET_ID == settledBet.betId);
 
-                if (originalBet && settledBet.betOutcome !== originalBet.RESULT) {
+                if (originalBet && settledBet.betOutcome != originalBet.RESULT) {
+
                   await this.createResettlements({
                     BF_PLACEBET_ID: originalBet.ID,
                     RESULT: originalBet.RESULT,
-                    NEW_RESULT: settledBet.betOutcome
+                    NEW_RESULT: settledBet.betOutcome,
+                    PROVIDER
                   });
 
                   this.logger.info(
@@ -97,7 +99,6 @@ export class BFResettlementsService implements OnModuleInit {
     try {
       const response =
         await axios.get(`${this.configService.get('API_SERVER_URL')}/v1/api/bf_placebet/settled_lookback/${this.configService.get('RESETTLEMENT_LOOKBACK') ?? 7}`);
-      console.log('get Bf settled place bet look back ', response?.data?.result)
       const bfBetSettledLookbacks = response?.data?.result as BFBetSettledLookback[]
       return bfBetSettledLookbacks?.length > 0 ? bfBetSettledLookbacks : []
     } catch (err) {
