@@ -97,6 +97,7 @@ export class BFResettlementsService implements OnModuleInit {
     try {
       const response =
         await axios.get(`${this.configService.get('API_SERVER_URL')}/v1/api/bf_placebet/settled_lookback/${this.configService.get('RESETTLEMENT_LOOKBACK') ?? 7}`);
+      console.log('get Bf settled place bet look back ', response?.data?.result)
       const bfBetSettledLookbacks = response?.data?.result as BFBetSettledLookback[]
       return bfBetSettledLookbacks?.length > 0 ? bfBetSettledLookbacks : []
     } catch (err) {
