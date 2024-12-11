@@ -5,15 +5,18 @@ export interface BFBetSettledLookback {
     ID: number;
     BF_BET_ID: string;
     BF_ACCOUNT: string
-    RESULT: BFBetResult | any
+    RESULT: BFBetResult,
+    MARKET_ID: string;
+    SELECTION_ID: string
 }
 
 
 export class Resettlements {
-    BF_PLACEBET_ID: number;
-    RESULT: BFBetResult;
-    NEW_RESULT: BFBetResult
-    PROVIDER: string
+    MARKET_ID: string;
+    SELECTION_ID: number;
+    RESULT: string;
+    NEW_RESULT: string;
+    PROVIDER: string;
 }
 
 

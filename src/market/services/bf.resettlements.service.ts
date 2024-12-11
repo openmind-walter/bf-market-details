@@ -2,7 +2,7 @@ import { Injectable, OnModuleInit } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import axios from 'axios';
 import { LoggerService } from 'src/common';
-import { BetStatus } from 'src/models';
+import { BetStatus, BFBetResult } from 'src/models';
 import { BFBetSettledLookback, Resettlements } from 'src/models/bfBetSettledLookback';
 import { GetSettledOrder, SettledOrder } from 'src/models/settledOrder';
 import { groupByBFAccount } from 'src/utlities';
@@ -47,9 +47,10 @@ export class BFResettlementsService implements OnModuleInit {
                 if (originalBet && settledBet.betOutcome != originalBet.RESULT) {
 
                   await this.createResettlements({
-                    BF_PLACEBET_ID: originalBet.ID,
-                    RESULT: originalBet.RESULT,
-                    NEW_RESULT: settledBet.betOutcome,
+                    MARKET_ID: originalBet.MARKET_ID,
+                    SELECTION_ID: settledBet.selectionId,
+                    RESULT: originalBet.RESULT == BFBetResult.WON ? 'WON' : 'LOST',
+                    NEW_RESULT: settledBet.betOutcome == BFBetResult.WON ? 'WON' : 'LOST',
                     PROVIDER
                   });
 
@@ -81,7 +82,7 @@ export class BFResettlementsService implements OnModuleInit {
   }
 
 
-  private async getSettledPlaceBets({ betIds, customerOrderRefs, bf_username, betStatus }: SettledOrder) {
+  async getSettledPlaceBets({ betIds, customerOrderRefs, bf_username, betStatus }: SettledOrder) {
     try {
       const url = `${this.configService.get('BF_REST_SERVER_URL')}/bf/settled-order`
       const params = { betIds, customerOrderRefs, bf_username, betStatus };
@@ -95,7 +96,7 @@ export class BFResettlementsService implements OnModuleInit {
   }
 
 
-  private async getBfsettledPlaceBetLookBack() {
+  async getBfsettledPlaceBetLookBack() {
     try {
       const response =
         await axios.get(`${this.configService.get('API_SERVER_URL')}/v1/api/bf_placebet/settled_lookback/${this.configService.get('RESETTLEMENT_LOOKBACK') ?? 7}`);
@@ -108,7 +109,7 @@ export class BFResettlementsService implements OnModuleInit {
   }
 
 
-  private async createResettlements(resettlements: Resettlements) {
+  async createResettlements(resettlements: Resettlements) {
     try {
       const response = await axios.post(`${this.configService.get('API_SERVER_URL')}/v1/api/resettlements`, resettlements);
       console.log('create Resettlements', response?.data?.result)
