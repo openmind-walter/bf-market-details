@@ -49,8 +49,8 @@ export class BFResettlementsService implements OnModuleInit {
                   await this.createResettlements({
                     MARKET_ID: originalBet.MARKET_ID,
                     SELECTION_ID: settledBet.selectionId,
-                    RESULT: originalBet.RESULT == BFBetResult.WON ? 'WON' : 'LOST',
-                    NEW_RESULT: settledBet.betOutcome == BFBetResult.WON ? 'WON' : 'LOST',
+                    RESULT: originalBet.RESULT == BFBetResult.WON ? '1' : '0',
+                    NEW_RESULT: settledBet.betOutcome == BFBetResult.WON ? '1' : '0',
                     PROVIDER
                   });
 
