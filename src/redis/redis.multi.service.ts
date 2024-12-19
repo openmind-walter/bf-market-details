@@ -6,6 +6,7 @@ import configuration from 'src/configuration';
 export class RedisMultiService implements OnModuleDestroy {
   private clients: { [name: string]: Redis } = {};
   constructor() {
+    this.initializeClient(configuration.redis.client.clientFrontEnd, process.env.REDIS_FE_URL);
     this.initializeClient(configuration.redis.client.clientFrontEndSub, process.env.REDIS_FE_URL);
     this.initializeClient(configuration.redis.client.clientFrontEndPub, process.env.REDIS_FE_URL);
 

@@ -62,7 +62,7 @@ export function getSanitizedRedisUrl(redisUrl: string): string {
 
 
 export function makeUniqueItems(input: string): string {
-  const uniqueItems = [...new Set(input.split(','))];
+  const uniqueItems = [...new Set(input.split(','))]?.map(bmId => bmId?.trim());
   return uniqueItems.join(',');
 }
 
