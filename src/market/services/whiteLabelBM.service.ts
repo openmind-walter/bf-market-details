@@ -4,7 +4,7 @@ import axios from 'axios';
 import { Client } from 'pg';
 import { LoggerService } from 'src/common';
 import configuration from 'src/configuration';
-import { ActiveBookmakerWL, BookmakerWLChange } from 'src/models';
+import { BookmakerWL, BookmakerWLChange, BookmakerWLDto } from 'src/models';
 import { RedisMultiService } from 'src/redis/redis.multi.service';
 import { formatToCustomDateString, makeUniqueItems } from 'src/utlities';
 
@@ -25,11 +25,20 @@ export class WhiteLabelBMService implements OnModuleInit {
   async getAllActiveOfWhiteLabelsBM() {
     try {
       const response = await axios.get(`${this.configService.get('API_SERVER_URL')}/v1/api/white_label_active_bookmaker`);
-      const activeBookmakerWLs = response?.data?.result as ActiveBookmakerWL[]
+      const activeBookmakerWLs = response?.data?.result as BookmakerWL[]
       if (activeBookmakerWLs) {
-        await Promise.all(activeBookmakerWLs.map(b => this.redisMultiService.hset(configuration.redis.client.clientFrontEnd,
-          b.DOMAIN_NAME, BOOKMARKER_REDIS_FIELD, makeUniqueItems(b.BOOKMAKER_IDS))))
-        console.log(formatToCustomDateString(new Date()), WhiteLabelBMService.name, `active bookmaker updated  for  white labels`);
+        await Promise.all(activeBookmakerWLs.map(WL_BMs => {
+         if (WL_BMs) {
+            const unique_WL_BMs = {
+              domain_name: WL_BMs.DOMAIN_NAME,
+              active_bookmakers: makeUniqueItems(WL_BMs.ACTIVE_BOOKMAKERS),
+              inactive_bookmakers: makeUniqueItems(WL_BMs.INACTIVE_BOOKMAKERS),
+            } as BookmakerWLDto
+            return this.redisMultiService.hset(configuration.redis.client.clientFrontEnd,
+              WL_BMs.DOMAIN_NAME, BOOKMARKER_REDIS_FIELD, JSON.stringify(unique_WL_BMs));
+          }
+        }))
+        console.log(formatToCustomDateString(new Date()), WhiteLabelBMService.name, `bookmaker ids updated  for  white labels`);
       }
 
     } catch (err) {
@@ -42,24 +51,22 @@ export class WhiteLabelBMService implements OnModuleInit {
     try {
       console.log(`${this.configService.get('API_SERVER_URL')}/v1/api/white_label_active_bookmaker/${domain_name}`)
       const response = await axios.get(`${this.configService.get('API_SERVER_URL')}/v1/api/white_label_active_bookmaker/${domain_name}`);
-      const bmWLS = (response?.data?.result?.length ? response?.data?.result[0] : null) as ActiveBookmakerWL
-      if (bmWLS) {
+      const WL_BMs = (response?.data?.result?.length ? response?.data?.result[0] : null) as BookmakerWL
+      if (WL_BMs) {
+        const unique_WL_BMs = {
+          domain_name: WL_BMs.DOMAIN_NAME,
+          active_bookmakers: makeUniqueItems(WL_BMs.ACTIVE_BOOKMAKERS),
+          inactive_bookmakers: makeUniqueItems(WL_BMs.INACTIVE_BOOKMAKERS),
+        } as BookmakerWLDto
         await this.redisMultiService.hset(configuration.redis.client.clientFrontEnd,
-          bmWLS.DOMAIN_NAME, BOOKMARKER_REDIS_FIELD, makeUniqueItems(bmWLS.BOOKMAKER_IDS))
+          WL_BMs.DOMAIN_NAME, BOOKMARKER_REDIS_FIELD, JSON.stringify(unique_WL_BMs));
       }
     } catch (err) {
       this.logger.error(`get  a white label bookMaker ${err}`, WhiteLabelBMService.name);
     }
   }
 
-  async getWhiteLabeBookMaker(domain_name: string) {
-    try {
-      const response = await this.redisMultiService.hGet(configuration.redis.client.clientFrontEnd, domain_name, BOOKMARKER_REDIS_FIELD)
-      return response ? makeUniqueItems(response) : [];
-    } catch (err) {
-      this.logger.error(`get white label's bookMaker ${err}`, WhiteLabelBMService.name);
-    }
-  }
+
 
 
 

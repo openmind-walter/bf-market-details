@@ -2,7 +2,7 @@ import { Injectable, OnModuleInit } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import axios from 'axios';
 import { LoggerService } from 'src/common';
-import { BetStatus, BFBetResult } from 'src/models';
+import { BetStatus } from 'src/models';
 import { BFBetSettledLookback, Resettlements } from 'src/models/bfBetSettledLookback';
 import { GetSettledOrder, SettledOrder } from 'src/models/settledOrder';
 import { groupByBFAccount } from 'src/utlities';
@@ -50,7 +50,7 @@ export class BFResettlementsService implements OnModuleInit {
                     MARKET_ID: originalBet.MARKET_ID,
                     SELECTION_ID: settledBet.selectionId,
                     RESULT: originalBet.RESULT,
-                    NEW_RESULT: settledBet.betOutcome ,
+                    NEW_RESULT: settledBet.betOutcome,
                     PROVIDER
                   });
 

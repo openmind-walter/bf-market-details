@@ -6,11 +6,17 @@ export enum SBType {
     FANCY = "LINE"
 }
 
-export class ActiveBookmakerWL {
+export class BookmakerWL {
     DOMAIN_NAME: string;
-    BOOKMAKER_IDS: string
+    ACTIVE_BOOKMAKERS: string;
+    INACTIVE_BOOKMAKERS: string
 }
 
+export class BookmakerWLDto {
+    domain_name: string;
+    active_bookmakers: string[];
+    inactive_bookmakers: string[];
+}
 
 export class BookmakerWLChange {
     domain_name: string;
