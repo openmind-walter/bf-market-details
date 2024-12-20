@@ -99,7 +99,7 @@ export class BFResettlementsService implements OnModuleInit {
   async getBfsettledPlaceBetLookBack() {
     try {
       const response =
-        await axios.get(`${this.configService.get('API_SERVER_URL')}/v1/api/bf_placebet/settled_lookback/${this.configService.get('RESETTLEMENT_LOOKBACK') ?? 7}`);
+        await axios.get(`${this.configService.get('API_SERVER_URL')}/v1/api/bf_placebet/settled_lookback/${this.configService.get('BF_RESETTLEMENT_LOOKBACK_DAYS') ?? 7}`);
       const bfBetSettledLookbacks = response?.data?.result as BFBetSettledLookback[]
       return bfBetSettledLookbacks?.length > 0 ? bfBetSettledLookbacks : []
     } catch (err) {
