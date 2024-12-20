@@ -14,8 +14,8 @@ export interface BFBetSettledLookback {
 export class Resettlements {
     MARKET_ID: string;
     SELECTION_ID: number;
-    RESULT: string;
-    NEW_RESULT: string;
+    RESULT: BFBetResult;
+    NEW_RESULT: BFBetResult;
     PROVIDER: string;
 }
 

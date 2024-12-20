@@ -49,15 +49,17 @@ export class BFResettlementsService implements OnModuleInit {
                   await this.createResettlements({
                     MARKET_ID: originalBet.MARKET_ID,
                     SELECTION_ID: settledBet.selectionId,
-                    RESULT: originalBet.RESULT == BFBetResult.WON ? 'WON' : 'LOST',
-                    NEW_RESULT: settledBet.betOutcome == BFBetResult.WON ? 'WON' : 'LOST',
+                    RESULT: originalBet.RESULT,
+                    NEW_RESULT: settledBet.betOutcome ,
                     PROVIDER
                   });
 
                   this.logger.info(
-                    `Resettlement created for BF_BET_ID: ${originalBet.BF_BET_ID}, 
-                     original result: ${originalBet.RESULT}, 
-                     new result: ${settledBet.betOutcome}`,
+                    `Resettlement created for BF_BET_ID: ${originalBet.BF_BET_ID},  
+                       marketId: ${originalBet?.MARKET_ID},
+                       selectionID:${originalBet?.SELECTION_ID},
+                      result: ${originalBet?.RESULT},
+                     new result: ${settledBet?.betOutcome}`,
                     BFResettlementsService.name
                   );
                 }
