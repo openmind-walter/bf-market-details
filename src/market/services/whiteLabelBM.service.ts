@@ -1,5 +1,6 @@
 import { Injectable, OnModuleInit } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { Cron } from '@nestjs/schedule';
 import axios from 'axios';
 import { Client } from 'pg';
 import { LoggerService } from 'src/common';
@@ -14,11 +15,26 @@ const BOOKMARKER_REDIS_FIELD = "bookmaker_ids"
 export class WhiteLabelBMService implements OnModuleInit {
   private client: Client;
 
-  constructor(private logger: LoggerService, private configService: ConfigService, private redisMultiService: RedisMultiService) { }
+  constructor(private logger: LoggerService, private configService: ConfigService, private redisMultiService: RedisMultiService) {
+    this.removeExpiiredSBMarkets();
+   }
 
   async onModuleInit() {
     await this.getAllActiveOfWhiteLabelsBM();
     await this.subscribeDBWLBMUpdate();
+  }
+
+  @Cron('0 * * * *')
+  async removeExpiiredSBMarkets() {
+    try {
+      await this.redisMultiService.deleteExpiredValues(configuration.redis.client.clientFrontEnd, 'sb_');
+    } catch (err) {
+      if (err.message.includes('WRONGTYPE')) {
+        console.error(`Error deleting expired values: Key holding the wrong kind of value`);
+      } else {
+        console.error(`Error deleting expired values: ${err.message}`);
+      }
+    }
   }
 
 
@@ -28,7 +44,7 @@ export class WhiteLabelBMService implements OnModuleInit {
       const activeBookmakerWLs = response?.data?.result as BookmakerWL[]
       if (activeBookmakerWLs) {
         await Promise.all(activeBookmakerWLs.map(WL_BMs => {
-         if (WL_BMs) {
+          if (WL_BMs) {
             const unique_WL_BMs = {
               domain_name: WL_BMs.DOMAIN_NAME,
               active_bookmakers: makeUniqueItems(WL_BMs.ACTIVE_BOOKMAKERS),

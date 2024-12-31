@@ -1,6 +1,7 @@
 import { Injectable, OnModuleDestroy } from '@nestjs/common';
 import Redis from 'ioredis';
 import configuration from 'src/configuration';
+import { Cron } from '@nestjs/schedule';
 
 @Injectable()
 export class RedisMultiService implements OnModuleDestroy {
@@ -69,7 +70,7 @@ export class RedisMultiService implements OnModuleDestroy {
     }
   }
 
-  async hset(client: string, key: string, field: string, value:string) {
+  async hset(client: string, key: string, field: string, value: string) {
     const redis = this.getClient(client);
     if (redis)
       await redis.hset(key, field, value);
@@ -81,7 +82,46 @@ export class RedisMultiService implements OnModuleDestroy {
     if (redis) {
       return await redis.hget(key, field);
     }
-    return null; 
+    return null;
+  }
+
+  async deleteExpiredValues(client: string, prefix: string): Promise<void> {
+    const redis = this.getClient(client);
+    if (!redis) {
+      console.error("Redis client is not provided");
+      return;
+    }
+
+    try {
+      const keys = await redis.keys(`${prefix}*`);
+      const oneHour = 3600000; // 1 hour in milliseconds
+      const now = Date.now();
+
+      for (const key of keys) {
+        const type = await redis.type(key);
+
+        if (type === 'hash') {
+          const timestamp = await redis.hget(key, 'timestamp');
+
+          if (timestamp) {
+            const timestampValue = parseInt(timestamp, 10);
+
+            if (now - timestampValue > oneHour) {
+              await redis.del(key);
+              console.log(`Key ${key} deleted successfully (expired).`);
+            } else {
+
+            }
+          } else {
+            console.warn(`Key ${key} does not have a 'timestamp' field.`);
+          }
+        } else {
+          // console.warn(`Key ${key} is of type '${type}', expected 'hash'. Skipping deletion.`);
+        }
+      }
+    } catch (err) {
+      console.error(`Error deleting expired values: ${err.message}`);
+    }
   }
 
   private getClient(clientName: string): Redis {
