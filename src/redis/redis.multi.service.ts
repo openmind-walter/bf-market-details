@@ -1,7 +1,7 @@
 import { Injectable, OnModuleDestroy } from '@nestjs/common';
 import Redis from 'ioredis';
 import configuration from 'src/configuration';
-import { Cron } from '@nestjs/schedule';
+
 
 @Injectable()
 export class RedisMultiService implements OnModuleDestroy {
@@ -10,7 +10,7 @@ export class RedisMultiService implements OnModuleDestroy {
     this.initializeClient(configuration.redis.client.clientFrontEnd, process.env.REDIS_FE_URL);
     this.initializeClient(configuration.redis.client.clientFrontEndSub, process.env.REDIS_FE_URL);
     this.initializeClient(configuration.redis.client.clientFrontEndPub, process.env.REDIS_FE_URL);
-
+    this.initializeClient(configuration.dragonflyClient, process.env.DRAGONFLY_URL);
   }
 
   private initializeClient(clientName: string, url: string) {

@@ -1,6 +1,5 @@
 import axios from 'axios';
 import { LoggerService } from 'src/common/logger.service';
-import { BookmakerData } from 'src/models/bookmaker';
 import { FancyEventMarket } from 'src/models/fancy';
 import { formatString } from 'src/utlities';
 import { MarketDetailsDTO } from '../dto/MarketDetails.dto';
@@ -8,12 +7,19 @@ import { MarketSelection, SelectionDetails } from 'src/models/selectionDetails';
 import { Process, Processor } from '@nestjs/bull';
 import { Job } from 'bull';
 import { ConfigService } from '@nestjs/config';
+import { BookmakerMarket } from 'src/models/bookmaker.market';
+import { Placebet } from 'src/models/placebet';
+import { RedisMultiService } from 'src/redis/redis.multi.service';
+import { CachedKeys } from 'src/utlities/memcachedKeys';
+import configuration from 'src/configuration';
+
 
 
 @Processor('sb_market_details')
 export class SbMarketDetailsService {
   constructor(private logger: LoggerService,
-    private configService: ConfigService
+    private configService: ConfigService,
+    private redisMultiService: RedisMultiService
   ) {
   }
 
@@ -31,25 +37,24 @@ export class SbMarketDetailsService {
     }
   }
 
-  @Process('save_market_details_book_maker')
+  @Process('save_market_details_bookmaker')
   async saveBookMakerMarketDetails(job: Job) {
     try {
-      const { market_id, event_id, sport_id } = job.data;
-      if (!market_id || !event_id || !sport_id) {
+      const { MARKET_ID, EVENT_ID, SPORT_ID, SERVICE_ID, PROVIDER_ID } = job.data?.placeBet as Placebet;
+      if (!MARKET_ID || !EVENT_ID || !SPORT_ID) {
         console.error("on save save_market_details missed parameter", ' market id: ',
-          market_id, 'event id:', event_id, 'sport id:', sport_id)
+          MARKET_ID, 'event id:', EVENT_ID, 'sport id:', SPORT_ID)
         return
       }
-      const marketDetails = await this.getMarketDetails(market_id, event_id);
+      const marketDetails = await this.getMarketDetails(MARKET_ID, EVENT_ID);
       if (!marketDetails) {
-        const bookmakerMarket = await this.getBookMaker(event_id, market_id);
-        console.log(bookmakerMarket)
+        const bookmakerMarket = await this.getBookMaker(EVENT_ID, SERVICE_ID, PROVIDER_ID);
         if (bookmakerMarket) {
-          await this.addBookMakerMarketDetails(bookmakerMarket, sport_id);
+          await this.addBookMakerMarketDetails(bookmakerMarket, SPORT_ID);
 
         }
         else {
-          console.log("Book marker not found", ' market id: ', market_id, 'event id:', event_id, 'sport id:', sport_id);
+          console.log("Book marker not found", ' market id: ', MARKET_ID, 'event id:', EVENT_ID, 'sport id:', SPORT_ID);
           return;
         }
       }
@@ -63,10 +68,14 @@ export class SbMarketDetailsService {
   }
 
 
-  private async getBookMaker(eventId: string, marketId: string) {
+  private async getBookMaker(eventId, serviceId, providerId) {
     try {
-      const bookMakerEvent = await axios.get(`${this.configService.get('SB_REST_SERVER_URL')}/sb/bm/event-bookmaker/${eventId}/${marketId}`);
-      return ((bookMakerEvent?.data?.message == "Success") ? bookMakerEvent?.data?.data : null) as BookmakerData
+      // const bookMakerEvent = await axios.get(`${this.configService.get('SB_REST_SERVER_URL')}/sb/bm/event-bookmaker/${eventId}/${marketId}`);
+      // return ((bookMakerEvent?.data?.message == "Success") ? bookMakerEvent?.data?.data : null) as BookmakerMarket
+      const { dragonflyClient, sbHashKey } = configuration
+      const field = CachedKeys.getFancyHashField(eventId, serviceId, providerId);
+      const bookMakerMarketHash = await this.redisMultiService.hGet(dragonflyClient, sbHashKey, field);
+      return (bookMakerMarketHash ? JSON.parse(bookMakerMarketHash) : null) as BookmakerMarket
     }
     catch (error) {
       this.logger.error(`Get book maker from sb rest server : ${error.message}`, SbMarketDetailsService.name);
@@ -76,12 +85,12 @@ export class SbMarketDetailsService {
 
 
 
-  private async addBookMakerMarketDetails(bookMakerMarket: BookmakerData, eventTypeId): Promise<MarketDetailsDTO> {
+  private async addBookMakerMarketDetails(bookMakerMarket: BookmakerMarket, eventTypeId): Promise<MarketDetailsDTO> {
     try {
-      const externalMarketId = `${bookMakerMarket.market_id}`;
-      const eventId = bookMakerMarket.event_id;
+      const externalMarketId = `${bookMakerMarket.marketId}`;
+      const eventId = bookMakerMarket.eventId;
       const marketStartTime = new Date()
-      const marketTypeName = "Book Maker"
+      const marketTypeName = "bookmaker"
       if (!marketTypeName) return null
       const marketType = await this.createOrGetMarketType(marketTypeName);
       if (!marketType) return null
@@ -99,10 +108,10 @@ export class SbMarketDetailsService {
       marketDetails.MARKET_START_TIME = new Date(marketStartTime);
       marketDetails.EVENT_NAME = marketName
       marketDetails.PARENT_EVENT_NAME = formatString(parentEventName);
-      marketDetails.COMPETITION_NAME = '';
+      marketDetails.COMPETITION_NAME = bookMakerMarket.competition?.name;
       marketDetails.RACE_NAME = '';
       marketDetails.VENUE = '';
-      marketDetails.MARKET_BETTING_TYPE = 7;
+      marketDetails.MARKET_BETTING_TYPE = 0;
       marketDetails.MARKET_TYPE_ID = market_type_id;
       marketDetails.MARKET_STATUS = 0;
       const saveMaketDetsils = await axios.post(`${process.env.API_SERVER_URL}/v1/api/market_details`, marketDetails)
@@ -117,10 +126,10 @@ export class SbMarketDetailsService {
         const marketCatalogueRunners = Object.values(bookMakerMarket.runners)
         await Promise.all(marketCatalogueRunners?.map(async (runner) => {
           let selectionDetails: SelectionDetails = new SelectionDetails();
-          selectionDetails.EXTERNAL_SELECTION_ID = runner?.selection_id;
-          selectionDetails.SELECTION_NAME = runner?.name;
+          selectionDetails.EXTERNAL_SELECTION_ID = runner?.selectionId;
+          selectionDetails.SELECTION_NAME = runner?.runnerName;
           const saveSelection = await axios.post(`${process.env.API_SERVER_URL}/v1/api/selection_details`, selectionDetails);
-          console.log('on save selection ', externalMarketId, runner?.selection_id, saveSelection?.data)
+          console.log('on save selection ', externalMarketId, runner?.selectionId, saveSelection?.data)
           const selectionId = saveSelection?.data?.result[0]?.INSERT_SELECTION_DETAILS;
           if (selectionId) {
             let marketSelection: MarketSelection = new MarketSelection()

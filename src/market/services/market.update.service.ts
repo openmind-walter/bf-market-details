@@ -39,8 +39,8 @@ export class MarketUpdateService implements OnModuleInit, OnModuleDestroy {
           switch (payloadObject.BETTING_TYPE) {
             case SBType.BOOKMAKER:
               {
-                this.sbMarketDetailsService.add('save_market_details_book_maker',
-                  { market_id: payloadObject.MARKET_ID, event_id: payloadObject.EVENT_ID, sport_id: payloadObject.SPORT_ID }, {
+                this.sbMarketDetailsService.add('save_market_details_bookmaker',
+                  { placeBet: payloadObject }, {
                   removeOnComplete: true,
                   removeOnFail: true,
                   attempts: 2
@@ -48,6 +48,7 @@ export class MarketUpdateService implements OnModuleInit, OnModuleDestroy {
               }
             case SBType.FANCY:
               {
+                return;
                 this.sbMarketDetailsService.add('save_market_details_fancy',
                   { market_id: payloadObject.MARKET_ID, event_id: payloadObject.EVENT_ID, sport_id: payloadObject.SPORT_ID }, {
                   removeOnComplete: true,
@@ -161,3 +162,5 @@ export class MarketUpdateService implements OnModuleInit, OnModuleDestroy {
   }
 
 }
+
+
