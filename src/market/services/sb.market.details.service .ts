@@ -56,8 +56,8 @@ export class SbMarketDetailsService {
   async saveBookMakerMarketDetails(job: Job) {
     try {
       const placebet = job.data?.placeBet as Placebet;
-      if (placebet) {
-        console.error("on save bookmaker save_market_details missed parameter place bet  not  found")
+      if (!placebet) {
+        console.error("on save bookmaker save_market_details place bet  not  found")
         return
       }
       const { MARKET_ID, EVENT_ID, SPORT_ID, SERVICE_ID, PROVIDER_ID, SELECTION_ID } = placebet;
@@ -185,9 +185,8 @@ export class SbMarketDetailsService {
   async saveFancyMarketDetails(job: Job) {
     try {
       const placebet = job.data?.placeBet as Placebet;
-
-      if (placebet) {
-        console.error("on save bookmaker save_market_details missed parameter place bet not  foun")
+      if (!placebet) {
+        console.error("on save bookmaker save_market_details place bet not  founs")
         return
       }
       const { MARKET_ID, EVENT_ID, SPORT_ID, SERVICE_ID, PROVIDER_ID, SELECTION_ID } = placebet
