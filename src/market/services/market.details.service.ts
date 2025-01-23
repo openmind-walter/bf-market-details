@@ -122,7 +122,7 @@ export class MarketDetailsService {
           selectionDetails.EXTERNAL_SELECTION_ID = runner?.selectionId;
           selectionDetails.SELECTION_NAME = runner?.runnerName;
           const saveSelection = await axios.post(`${process.env.API_SERVER_URL}/v1/api/selection_details`, selectionDetails);
-          // console.log('on save selection ', externalMarketId, runner?.selectionId, saveSelection?.data)
+          console.log('on save selection ', externalMarketId, runner?.selectionId, saveSelection?.data)
           const selectionId = saveSelection?.data?.result[0]?.INSERT_SELECTION_DETAILS;
           if (selectionId) {
             let marketSelection: MarketSelection = new MarketSelection()
@@ -130,7 +130,7 @@ export class MarketDetailsService {
             marketSelection.HANDICAP = runner?.handicap;
             marketSelection.MARKET_DETAILS_ID = marketId
             const market_selection = await axios.post(`${process.env.API_SERVER_URL}/v1/api/market_selection`, marketSelection);
-            // console.log('on save market_selection', externalMarketId, market_selection?.data)
+            console.log('on save market_selection', marketCatalogue.marketId, market_selection?.data)
           } else {
             console.error('Error in creating selection. ', externalMarketId, saveSelection?.data)
           }
