@@ -135,8 +135,8 @@ export class MarketDetailsService {
             const saveSelection = await axios.post(`${process.env.API_SERVER_URL}/v1/api/selection_details`, selectionDetails);
             console.log('on save selection ', marketDeatailId, marketCatalogue.marketId, runner?.selectionId, saveSelection?.data)
             selectionId = saveSelection?.data?.result[0]?.INSERT_SELECTION_DETAILS;
-            if (!selectionId) 
-              console.error('Error in creating selection. ', marketCatalogue.marketId, saveSelection?.data)   
+            if (!selectionId)
+              console.error('Error in creating selection. ', marketCatalogue.marketId, saveSelection?.data)
           }
           else
             selectionId = isSelectionExists?.ID;
@@ -147,9 +147,13 @@ export class MarketDetailsService {
             marketSelection.HANDICAP = runner?.handicap ?? 0;
             marketSelection.MARKET_DETAILS_ID = marketDeatailId
             const market_selection = await axios.post(`${process.env.API_SERVER_URL}/v1/api/market_selection`, marketSelection);
-            console.log('on save market_selection', marketDeatailId, marketCatalogue.marketId, market_selection?.data)
+            console.log('on save market_selection', marketDeatailId, marketCatalogue.marketId)
           }
+          else
+            console.error(`on save market selection BF market , selection id  not found `)
         }
+        else
+          console.error(`on save selection BF market , selection  not found form marketCatloge`)
       }
     }
     catch (error) {
