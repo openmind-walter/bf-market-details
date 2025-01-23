@@ -109,7 +109,10 @@ export class MarketDetailsService {
         marketDetails.MARKET_STATUS = MarketStatus.OPEN
         const saveMaketDetsils = await axios.post(`${process.env.API_SERVER_URL}/v1/api/market_details`, marketDetails)
         console.log('on save market deatils  ', externalMarketId, marketCatalogue?.event?.id, marketCatalogue.marketId, saveMaketDetsils?.data)
-        marketDeatailId = saveMaketDetsils?.data?.result[0]?.INSERT_MARKET_DETAILS;
+        if (saveMaketDetsils?.data?.result?.length > 0) {
+          marketDeatailId = saveMaketDetsils.data.result[0]?.INSERT_MARKET_DETAILS;
+        }
+
         if (!marketDeatailId) {
           console.error("Error unable to create  market details", saveMaketDetsils?.data)
           this.logger.error(
@@ -123,14 +126,19 @@ export class MarketDetailsService {
       if (marketDeatailId) {
         const runner = marketCatalogue.runners?.find(r => r?.selectionId == selection_id)
         if (runner) {
-          const isRunnerExists = await this.getMarketSelectionDetails(selection_id);
-          if (isRunnerExists) return
-          let selectionDetails: SelectionDetails = new SelectionDetails();
-          selectionDetails.EXTERNAL_SELECTION_ID = runner?.selectionId;
-          selectionDetails.SELECTION_NAME = runner?.runnerName;
-          const saveSelection = await axios.post(`${process.env.API_SERVER_URL}/v1/api/selection_details`, selectionDetails);
-          console.log('on save selection ', marketDeatailId, marketCatalogue.marketId, runner?.selectionId, saveSelection?.data)
-          const selectionId = saveSelection?.data?.result[0]?.INSERT_SELECTION_DETAILS;
+          let selectionId = null;
+          const isSelectionExists = await this.getMarketSelectionDetails(selection_id);
+          if (!isSelectionExists) {
+            let selectionDetails: SelectionDetails = new SelectionDetails();
+            selectionDetails.EXTERNAL_SELECTION_ID = runner?.selectionId;
+            selectionDetails.SELECTION_NAME = runner?.runnerName;
+            const saveSelection = await axios.post(`${process.env.API_SERVER_URL}/v1/api/selection_details`, selectionDetails);
+            console.log('on save selection ', marketDeatailId, marketCatalogue.marketId, runner?.selectionId, saveSelection?.data)
+            selectionId = saveSelection?.data?.result[0]?.INSERT_SELECTION_DETAILS;
+          }
+          else
+            selectionId = isSelectionExists?.ID;
+
           if (selectionId) {
             let marketSelection: MarketSelection = new MarketSelection()
             marketSelection.SELECTION_DETAILS_ID = selectionId
@@ -143,9 +151,6 @@ export class MarketDetailsService {
           }
         }
       }
-
-
-
     }
     catch (error) {
       this.logger.error(
@@ -227,7 +232,7 @@ export class MarketDetailsService {
 
   private async getMarketSelectionDetails(selection_id) {
     try {
-      return (await axios.get(`${process.env.API_SERVER_URL}/v1/api/selection_details/bySelection/${selection_id}`))?.data?.result[0];
+      return (await axios.get(`${process.env.API_SERVER_URL}/v1/api/selection_details/bySelection/${selection_id}`))?.data?.result[0] as { ID, SELECTION_NAME };
     }
     catch (error) {
       this.logger.error(
