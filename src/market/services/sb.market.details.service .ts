@@ -65,7 +65,7 @@ export class SbMarketDetailsService {
 
       const bookmakerMarket = await this.getBookMaker(EVENT_ID, SERVICE_ID, PROVIDER_ID);
       if (bookmakerMarket) {
-        await this.addMakerMarketDetails(bookmakerMarket, SPORT_ID, "Bookmaker", marketDetails?.ID);
+        await this.addMakerMarketDetails(bookmakerMarket, SPORT_ID, "BOOKMAKER", marketDetails?.ID);
       }
       else {
         console.log("Book marker not found", ' market id: ', MARKET_ID, 'event id:', EVENT_ID, 'sport id:', SPORT_ID);
@@ -99,7 +99,7 @@ export class SbMarketDetailsService {
 
 
 
-  private async addMakerMarketDetails(market: BookmakerMarket | FancyMarket, eventTypeId, type: "Bookmaker" | "Fancy", marketDeatailID?): Promise<MarketDetailsDTO> {
+  private async addMakerMarketDetails(market: BookmakerMarket | FancyMarket, eventTypeId, type: "BOOKMAKER" | "FANCY", marketDeatailID?): Promise<MarketDetailsDTO> {
     try {
       let marketDeatailsId = marketDeatailID;
       if (!marketDeatailsId) {
@@ -127,7 +127,7 @@ export class SbMarketDetailsService {
         marketDetails.COMPETITION_NAME = market.competition?.name;
         marketDetails.RACE_NAME = '';
         marketDetails.VENUE = '';
-        marketDetails.MARKET_BETTING_TYPE = type == 'Bookmaker' ? 0 : 1;
+        marketDetails.MARKET_BETTING_TYPE = type == 'BOOKMAKER' ? 0 : 1;
         marketDetails.MARKET_TYPE_ID = market_type_id;
         marketDetails.MARKET_STATUS = 0;
         const saveMaketDetsils = await axios.post(`${process.env.API_SERVER_URL}/v1/api/market_details`, marketDetails)
@@ -201,7 +201,7 @@ export class SbMarketDetailsService {
       const marketDetails = await this.getMarketDetails(MARKET_ID, EVENT_ID);
       const FancyMarket = await this.getFancyMarket(EVENT_ID, SERVICE_ID, PROVIDER_ID);
       if (FancyMarket) {
-        await this.addMakerMarketDetails(FancyMarket, SPORT_ID, "Fancy", marketDetails?.ID);
+        await this.addMakerMarketDetails(FancyMarket, SPORT_ID, "FANCY", marketDetails?.ID);
       }
       else {
         console.error("Fancy not found", ' market id: ', MARKET_ID, 'event id', EVENT_ID, 'sport id', SPORT_ID);
