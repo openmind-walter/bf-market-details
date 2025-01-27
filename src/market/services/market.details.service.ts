@@ -108,7 +108,7 @@ export class MarketDetailsService {
         marketDetails.MARKET_TYPE_ID = market_type_id;
         marketDetails.MARKET_STATUS = MarketStatus.OPEN
         const saveMaketDetsils = await axios.post(`${process.env.API_SERVER_URL}/v1/api/market_details`, marketDetails)
-        console.log('on save market deatils  ', externalMarketId, marketCatalogue?.event?.id, marketCatalogue.marketId, saveMaketDetsils?.data)
+        // console.log('on save market deatils  ', externalMarketId, marketCatalogue?.event?.id, marketCatalogue.marketId, saveMaketDetsils?.data)
         if (saveMaketDetsils?.data?.result?.length > 0) {
           marketDeatailId = saveMaketDetsils.data.result[0]?.INSERT_MARKET_DETAILS;
         }
@@ -133,7 +133,7 @@ export class MarketDetailsService {
               selectionDetails.EXTERNAL_SELECTION_ID = runner?.selectionId;
               selectionDetails.SELECTION_NAME = runner?.runnerName;
               const saveSelection = await axios.post(`${process.env.API_SERVER_URL}/v1/api/selection_details`, selectionDetails);
-              console.log('on save selection ', marketDeatailId, marketCatalogue.marketId, runner?.selectionId, saveSelection?.data)
+              // console.log('on save selection ', marketDeatailId, marketCatalogue.marketId, runner?.selectionId, saveSelection?.data)
               selectionId = saveSelection?.data?.result[0]?.INSERT_SELECTION_DETAILS;
               if (!selectionId)
                 console.error('Error in creating selection. ', marketCatalogue.marketId, saveSelection?.data)
@@ -147,7 +147,7 @@ export class MarketDetailsService {
               marketSelection.HANDICAP = runner?.handicap ?? 0;
               marketSelection.MARKET_DETAILS_ID = marketDeatailId
               const market_selection = await axios.post(`${process.env.API_SERVER_URL}/v1/api/market_selection`, marketSelection);
-              console.log('on save market_selection', marketDeatailId, marketCatalogue.marketId)
+              // console.log('on save market_selection', marketDeatailId, marketCatalogue.marketId)
             }
             else
               console.error(`on save market selection BF market , selection id  not found `)
