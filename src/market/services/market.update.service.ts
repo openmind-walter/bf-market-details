@@ -28,7 +28,7 @@ export class MarketUpdateService implements OnModuleInit, OnModuleDestroy {
         if (msg.channel === 'placebet') {
           console.log('========================================================================');
           console.log('DB place bet notification SELECTION: ', payloadObject.SELECTION_ID, ' MARKET_ID: ', payloadObject.MARKET_ID, ' EVENT_ID: ', payloadObject.EVENT_ID)
-          this.marketDetailsService.add('save_market_details', { market_id: payloadObject.MARKET_ID }, {
+          this.marketDetailsService.add('save_market_details', { market_id: payloadObject.MARKET_ID, selection_id: payloadObject.SELECTION_ID }, {
             removeOnComplete: true,
             removeOnFail: true,
             attempts: 2
@@ -36,27 +36,24 @@ export class MarketUpdateService implements OnModuleInit, OnModuleDestroy {
         }
 
         if (msg.channel === 'sb_placebet') {
-          switch (payloadObject.BETTING_TYPE) {
-            case SBType.BOOKMAKER:
-              {
-                this.sbMarketDetailsService.add('save_market_details_book_maker',
-                  { market_id: payloadObject.MARKET_ID, event_id: payloadObject.EVENT_ID, sport_id: payloadObject.SPORT_ID }, {
-                  removeOnComplete: true,
-                  removeOnFail: true,
-                  attempts: 2
-                })
-              }
-            case SBType.FANCY:
-              {
-                this.sbMarketDetailsService.add('save_market_details_fancy',
-                  { market_id: payloadObject.MARKET_ID, event_id: payloadObject.EVENT_ID, sport_id: payloadObject.SPORT_ID }, {
-                  removeOnComplete: true,
-                  removeOnFail: true,
-                  attempts: 2
-                })
-              }
-            default:
-              break;
+          const queueName = payloadObject.BETTING_TYPE == SBType.BOOKMAKER
+            ? 'save_market_details_bookmaker'
+            : payloadObject.BETTING_TYPE == SBType.FANCY
+              ? 'save_market_details_fancy'
+              : null;
+
+          if (queueName) {
+            try {
+              await this.sbMarketDetailsService.add(queueName, { placeBet: payloadObject }, {
+                removeOnComplete: true,
+                removeOnFail: true,
+                attempts: 2,
+              });
+            } catch (error) {
+              console.error(`Failed to add job to queue ${queueName}:`, error);
+            }
+          } else {
+            console.warn('Invalid BETTING_TYPE:', payloadObject.BETTING_TYPE);
           }
         }
       });
@@ -161,3 +158,5 @@ export class MarketUpdateService implements OnModuleInit, OnModuleDestroy {
   }
 
 }
+
+

@@ -1,4 +1,6 @@
 export default {
+  dragonflyClient: 'DRAGONFLY',
+  sbHashKey: 'sb_hash_set',
   redis: {
     client: {
       clientFrontEnd: process.env.REDIS_FE_URL,
@@ -6,5 +8,4 @@ export default {
       clientFrontEndPub: process.env.REDIS_FE_URL + '_publish'
     }
   },
-
 };

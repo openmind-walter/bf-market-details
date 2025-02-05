@@ -13,4 +13,6 @@ export interface Placebet {
   handicap: string;
   ORDER_TYPE: string;
   BETTING_TYPE: string;
+  PROVIDER_ID: string;
+  SERVICE_ID: string;
 }
