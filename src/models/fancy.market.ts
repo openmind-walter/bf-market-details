@@ -17,6 +17,7 @@ export interface FancyMarket {
 export interface FancyMarketRunner {
   selectionId: number;
   runnerName: string;
+  type: OddType;
   priority: number;
   minBetSize: number;
   maxBetSize: number;
@@ -35,6 +36,12 @@ export interface FancyMarketRunner {
   providerId: string;
 }
 
+export enum OddType {
+  RUNS = 'RUNS',
+  ODDS = 'ODDS',
+  KHADO = 'KHADO',
+  METER = 'METER'
+}
 
 
 

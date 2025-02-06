@@ -106,7 +106,7 @@ export class SbMarketDetailsService {
         const externalMarketId = `${market.marketId}`;
         const eventId = market.eventId;
         const marketStartTime = new Date()
-        const marketTypeName = type
+        const marketTypeName = market as BookmakerMarket ? (market as BookmakerMarket)?.type : (market as FancyMarket)?.runners[0]?.type
         if (!marketTypeName) return null
         const marketType = await this.createOrGetMarketType(marketTypeName);
         if (!marketType) return null
