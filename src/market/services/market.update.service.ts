@@ -16,8 +16,10 @@ export class MarketUpdateService implements OnModuleInit, OnModuleDestroy {
   private client: Client;
 
   async onModuleInit() {
-    // save market derails  on   place bet
     try {
+
+      await this.checkSBPlacebeMarketDetails();
+      await this.checkBFPlacebeMarketDetails();
       this.client = new Client({
         connectionString: process.env.POSTGRES_URL
       });
@@ -156,6 +158,63 @@ export class MarketUpdateService implements OnModuleInit, OnModuleDestroy {
       this.logger.error(` update Account Balances ${error}`, MarketUpdateService.name);
     }
   }
+
+
+  private async checkSBPlacebeMarketDetails() {
+    try {
+      const url = `${process.env.API_SERVER_URL}/v1/api/sb_placebet/pending`
+      const response = await axios.get(url);
+      if (response.data?.result?.length > 0) {
+        const placebets = response.data?.result as Placebet[];
+        await Promise.all(placebets.map(async placebet => {
+          const queueName = placebet.BETTING_TYPE == SBType.BOOKMAKER
+            ? 'save_market_details_bookmaker'
+            : placebet.BETTING_TYPE == SBType.FANCY
+              ? 'save_market_details_fancy'
+              : null;
+          if (queueName) {
+            try {
+              await this.sbMarketDetailsService.add(queueName, { placeBet: placebet }, {
+                removeOnComplete: true,
+                removeOnFail: true,
+                attempts: 2,
+              });
+            } catch (error) {
+              console.error(`Failed to add job to queue ${queueName}:`, error);
+            }
+          } else {
+            console.warn('Invalid BETTING_TYPE:', placebet.BETTING_TYPE);
+          }
+        }));
+      }
+
+    } catch (err) {
+      this.logger.error(`checkSBPlacebeMarketDetails ${err}`, MarketUpdateService.name);
+    }
+ }
+
+private async checkBFPlacebeMarketDetails() {   
+try {
+   const url = `${process.env.API_SERVER_URL}/v1/api/bf_placebet/pending`
+    const response = await axios.get(url);
+    if (response.data?.result?.length > 0) {
+      const placebets = response.data?.result as Placebet[];
+      await Promise.all(placebets.map(async placebet => {
+        this.marketDetailsService.add('save_market_details', { market_id: placebet.MARKET_ID, selection_id: placebet.SELECTION_ID }, {
+          removeOnComplete: true,
+          removeOnFail: true,
+          attempts: 2
+        });
+      }));
+    }
+  
+} catch (error) {
+  this.logger.error(`checkBFPlacebeMarketDetails ${error}`, MarketUpdateService.name);
+}
+
+
+
+}
 
 }
 
