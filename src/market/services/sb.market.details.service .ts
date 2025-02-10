@@ -106,7 +106,7 @@ export class SbMarketDetailsService {
         const externalMarketId = `${market.marketId}`;
         const eventId = market.eventId;
         const marketStartTime = new Date()
-        const marketTypeName = type
+        const marketTypeName = (market as BookmakerMarket)?.type ?? ((market as FancyMarket)?.runners[0]?.type ?? 'RUNS');
         if (!marketTypeName) return null
         const marketType = await this.createOrGetMarketType(marketTypeName);
         if (!marketType) return null
@@ -116,7 +116,7 @@ export class SbMarketDetailsService {
         marketDetails.EVENT_ID = eventId;
         let eventIds = null;
         let parentEventName = ''
-        let marketName = (market as BookmakerMarket)?.name ?? (market as FancyMarket)?.eventName;
+        let marketName = (market as BookmakerMarket)?.name ?? market?.eventName;
         marketName = formatString(marketName);
         marketDetails.PARENT_EVENTS_IDS = eventIds;
         marketDetails.EXTERNAL_MARKET_ID = externalMarketId;
