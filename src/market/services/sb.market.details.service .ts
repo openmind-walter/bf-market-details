@@ -224,7 +224,7 @@ export class SbMarketDetailsService {
       // const bookMakerEvent = await axios.get(`${this.configService.get('SB_REST_SERVER_URL')}/sb/fancy/event-market/${eventId}/${marketId}`);
       // return ((bookMakerEvent?.data?.message == "Success") ? bookMakerEvent?.data?.data : null) as FancyEventMarket
       const { dragonflyClient, sbHashKey } = configuration
-      const field = CachedKeys.getFancyHashField(eventId, serviceId, providerId);
+      const field = CachedKeys.getFancyStoreHashField(eventId, serviceId, providerId);
       const bookMakerMarketHash = await this.redisMultiService.hGet(dragonflyClient, sbHashKey, field);
       return (bookMakerMarketHash ? JSON.parse(bookMakerMarketHash) : null) as FancyMarket
     }
