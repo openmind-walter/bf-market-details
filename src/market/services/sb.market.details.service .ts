@@ -52,7 +52,7 @@ export class SbMarketDetailsService {
 
   private async getMarketSelectionDetails(market_details_id) {
     try {
-      return (await axios.get(`${process.env.API_SERVER_URL}/v1/api/market_selection/${market_details_id}`))?.data?.result as MarketSelection[]
+      return (await axios.get(`${process.env.API_SERVER_URL}/v1/api/market_selection/by_market_details/${market_details_id}`))?.data?.result as MarketSelection[]
     }
     catch (error) {
       this.logger.error(
