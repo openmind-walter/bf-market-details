@@ -80,7 +80,7 @@ export class SbMarketDetailsService {
         await this.addMakerMarketDetails(bookmakerMarket, SPORT_ID, "BOOKMAKER", marketDetails?.ID);
       }
       else {
-        console.log("Book marker not found", ' market id: ', MARKET_ID, 'event id:', EVENT_ID, 'sport id:', SPORT_ID);
+        console.log("Bookmarker not found", ' market id: ', MARKET_ID, 'event id:', EVENT_ID, 'sport id:', SPORT_ID);
         return;
       }
 
@@ -116,8 +116,7 @@ export class SbMarketDetailsService {
         const externalMarketId = `${market.marketId}`;
         const eventId = market.eventId;
         const marketStartTime = new Date()
-        const marketTypeName = (market as BookmakerMarket)?.type ?? ((market as FancyMarket)?.runners[0]?.type ?? 'RUNS');
-        if (!marketTypeName) return null
+        const marketTypeName = 'RUNS';
         const marketType = await this.createOrGetMarketType(marketTypeName);
         if (!marketType) return null
         const market_type_id = marketType?.ID;
@@ -126,7 +125,7 @@ export class SbMarketDetailsService {
         marketDetails.EVENT_ID = eventId;
         let eventIds = null;
         let parentEventName = ''
-        let marketName = (market as BookmakerMarket)?.name ?? market?.eventName;
+        let marketName = (market as BookmakerMarket)?.name ?? 'Runs';
         marketName = formatString(marketName);
         marketDetails.PARENT_EVENTS_IDS = eventIds;
         marketDetails.EXTERNAL_MARKET_ID = externalMarketId;
@@ -175,12 +174,10 @@ export class SbMarketDetailsService {
                 marketSelection.SELECTION_DETAILS_ID = selectionId
                 marketSelection.HANDICAP = 0;
                 marketSelection.MARKET_DETAILS_ID = marketDeatailsId
-                const market_selection = await axios.post(`${process.env.API_SERVER_URL}/v1/api/market_selection`, marketSelection);
-                console.log('on save market_selection', market.marketId,)
+                await axios.post(`${process.env.API_SERVER_URL}/v1/api/market_selection`, marketSelection);
               }
             } else
-              console.error(`on save market selection ${type} market , selection id  not found `)
-
+              console.error(`on save market selection ${type} market , selection id  not found `);
           }
           else
             console.error(`on save selection ${type} market , selection  not found form marketCatloge`)
