@@ -38,13 +38,25 @@ export class SbMarketDetailsService {
   }
 
 
-  private async getMarketSelectionDetails(selection_id) {
+  private async getSelectionDetails(selection_id) {
     try {
       return (await axios.get(`${process.env.API_SERVER_URL}/v1/api/selection_details/bySelection/${selection_id}`))?.data?.result[0] as { ID, SELECTION_NAME };
     }
     catch (error) {
       this.logger.error(
-        `get  market Selection details ${selection_id} : ${error}`,
+        `get Selection details ${selection_id} : ${error}`,
+        SbMarketDetailsService.name,
+      );
+    }
+  }
+
+  private async getMarketSelectionDetails(market_details_id) {
+    try {
+      return (await axios.get(`${process.env.API_SERVER_URL}/v1/api/market_selection/by_market_details/${market_details_id}`))?.data?.result as MarketSelection[]
+    }
+    catch (error) {
+      this.logger.error(
+        `get  market Selection details ${market_details_id} : ${error}`,
         SbMarketDetailsService.name,
       );
     }
@@ -68,7 +80,7 @@ export class SbMarketDetailsService {
         await this.addMakerMarketDetails(bookmakerMarket, SPORT_ID, "BOOKMAKER", marketDetails?.ID);
       }
       else {
-        console.log("Book marker not found", ' market id: ', MARKET_ID, 'event id:', EVENT_ID, 'sport id:', SPORT_ID);
+        console.log("Bookmarker not found", ' market id: ', MARKET_ID, 'event id:', EVENT_ID, 'sport id:', SPORT_ID);
         return;
       }
 
@@ -84,8 +96,6 @@ export class SbMarketDetailsService {
 
   private async getBookMaker(eventId, serviceId, providerId) {
     try {
-      // const bookMakerEvent = await axios.get(`${this.configService.get('SB_REST_SERVER_URL')}/sb/bm/event-bookmaker/${eventId}/${marketId}`);
-      // return ((bookMakerEvent?.data?.message == "Success") ? bookMakerEvent?.data?.data : null) as BookmakerMarket
       const { dragonflyClient, sbHashKey } = configuration
       const field = CachedKeys.getBookMakerHashField(eventId, serviceId, providerId);
       const bookMakerMarketHash = await this.redisMultiService.hGet(dragonflyClient, sbHashKey, field);
@@ -106,8 +116,7 @@ export class SbMarketDetailsService {
         const externalMarketId = `${market.marketId}`;
         const eventId = market.eventId;
         const marketStartTime = new Date()
-        const marketTypeName = (market as BookmakerMarket)?.type ?? ((market as FancyMarket)?.runners[0]?.type ?? 'RUNS');
-        if (!marketTypeName) return null
+        const marketTypeName = 'RUNS';
         const marketType = await this.createOrGetMarketType(marketTypeName);
         if (!marketType) return null
         const market_type_id = marketType?.ID;
@@ -116,7 +125,7 @@ export class SbMarketDetailsService {
         marketDetails.EVENT_ID = eventId;
         let eventIds = null;
         let parentEventName = ''
-        let marketName = (market as BookmakerMarket)?.name ?? market?.eventName;
+        let marketName = (market as BookmakerMarket)?.name ?? 'Runs';
         marketName = formatString(marketName);
         marketDetails.PARENT_EVENTS_IDS = eventIds;
         marketDetails.EXTERNAL_MARKET_ID = externalMarketId;
@@ -147,28 +156,28 @@ export class SbMarketDetailsService {
           const runner = market?.runners[i]
           if (runner) {
             let selectionId = null;
-            const isSelectionExists = await this.getMarketSelectionDetails(runner?.selectionId);
+            const isSelectionExists = await this.getSelectionDetails(runner?.selectionId);
             if (!isSelectionExists) {
               let selectionDetails: SelectionDetails = new SelectionDetails();
               selectionDetails.EXTERNAL_SELECTION_ID = runner?.selectionId;
               selectionDetails.SELECTION_NAME = runner?.runnerName;
               const saveSelection = await axios.post(`${process.env.API_SERVER_URL}/v1/api/selection_details`, selectionDetails);
-              // console.log('on save selection ', market.marketId, runner?.selectionId, saveSelection?.data)
               selectionId = saveSelection?.data?.result[0]?.INSERT_SELECTION_DETAILS;
               if (!selectionId)
                 console.error('Error in creating selection. ', market.marketId, saveSelection?.data)
             } else selectionId = isSelectionExists?.ID;
 
             if (selectionId) {
-              let marketSelection: MarketSelection = new MarketSelection()
-              marketSelection.SELECTION_DETAILS_ID = selectionId
-              marketSelection.HANDICAP = 0;
-              marketSelection.MARKET_DETAILS_ID = marketDeatailsId
-              const market_selection = await axios.post(`${process.env.API_SERVER_URL}/v1/api/market_selection`, marketSelection);
-              // console.log('on save market_selection', market.marketId,)
+              const marketSelections = await this.getMarketSelectionDetails(marketDeatailsId);
+              if (!marketSelections?.find(ms => ms.SELECTION_DETAILS_ID == selectionId)) {
+                let marketSelection: MarketSelection = new MarketSelection()
+                marketSelection.SELECTION_DETAILS_ID = selectionId
+                marketSelection.HANDICAP = 0;
+                marketSelection.MARKET_DETAILS_ID = marketDeatailsId
+                await axios.post(`${process.env.API_SERVER_URL}/v1/api/market_selection`, marketSelection);
+              }
             } else
-              console.error(`on save market selection ${type} market , selection id  not found `)
-
+              console.error(`on save market selection ${type} market , selection id  not found `);
           }
           else
             console.error(`on save selection ${type} market , selection  not found form marketCatloge`)
