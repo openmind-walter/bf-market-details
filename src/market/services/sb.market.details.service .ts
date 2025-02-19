@@ -144,7 +144,7 @@ export class SbMarketDetailsService {
         if (saveMaketDetsils?.data?.status != 'error')
           console.log(`${type} Market Deatils saved to DB`, externalMarketId, eventId);
         else {
-          console.error(saveMaketDetsils?.data?.result);
+          console.error(saveMaketDetsils?.data?.result, JSON.stringify(marketDetails));
           this.logger.error(
             `Error unable to create SB MarketDetails `,
             SbMarketDetailsService.name,
