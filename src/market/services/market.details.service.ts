@@ -29,7 +29,7 @@ export class MarketDetailsService {
       const marketDeatailsData = (marketDetails?.length ? marketDetails : []) as MarketDetailGet[]
       const marketDeatail = marketDeatailsData.find(m => m.EVENT_ID == marketCatalogue.event.id && m.EXTERNAL_MARKET_ID == marketCatalogue.marketId);
       // if (marketDetails) return await this.getWithDirtyCheckingInspection(marketCatalogue, marketDetails)
-      if (marketDetails) return;
+      if (marketDeatail) return;
       return await this.addMarketDetails(marketCatalogue)
     }
     catch (error) {
