@@ -159,7 +159,7 @@ export class MarketUpdateService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
-
+  @Cron('*/1 * * * *') 
   private async checkSBPlacebeMarketDetails() {
     try {
       const url = `${process.env.API_SERVER_URL}/v1/api/sb_placebet/pending`
@@ -193,6 +193,7 @@ export class MarketUpdateService implements OnModuleInit, OnModuleDestroy {
     }
  }
 
+ @Cron('*/1 * * * *') 
 private async checkBFPlacebeMarketDetails() {   
 try {
    const url = `${process.env.API_SERVER_URL}/v1/api/bf_placebet/pending`

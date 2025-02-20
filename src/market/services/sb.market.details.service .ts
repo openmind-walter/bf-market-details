@@ -116,7 +116,7 @@ export class SbMarketDetailsService {
         const externalMarketId = `${market.marketId}`;
         const eventId = market.eventId;
         const marketStartTime = new Date()
-        const marketTypeName = 'RUNS';
+        const marketTypeName = (market as BookmakerMarket)?.type ?? 'RUNS';
         const marketType = await this.createOrGetMarketType(marketTypeName);
         if (!marketType) return null
         const market_type_id = marketType?.ID;
@@ -125,15 +125,14 @@ export class SbMarketDetailsService {
         marketDetails.EVENT_ID = eventId;
         let eventIds = null;
         let parentEventName = ''
-        let marketName = (market as BookmakerMarket)?.name ?? 'Runs';
-        marketName = formatString(marketName);
+        const marketName = (market as BookmakerMarket)?.name ?? 'Runs';
         marketDetails.PARENT_EVENTS_IDS = eventIds;
         marketDetails.EXTERNAL_MARKET_ID = externalMarketId;
-        marketDetails.MARKET_NAME = marketName;
+        marketDetails.MARKET_NAME = formatString(marketName);
         marketDetails.MARKET_START_TIME = new Date(marketStartTime);
-        marketDetails.EVENT_NAME = marketName;
+        marketDetails.EVENT_NAME = formatString(market?.eventName);
         marketDetails.PARENT_EVENT_NAME = formatString(parentEventName);
-        marketDetails.COMPETITION_NAME = market.competition?.name;
+        marketDetails.COMPETITION_NAME = formatString(market.competition?.name);
         marketDetails.RACE_NAME = '';
         marketDetails.VENUE = '';
         marketDetails.MARKET_BETTING_TYPE = type == 'BOOKMAKER' ? 0 : 1;
@@ -144,7 +143,7 @@ export class SbMarketDetailsService {
         if (saveMaketDetsils?.data?.status != 'error')
           console.log(`${type} Market Deatils saved to DB`, externalMarketId, eventId);
         else {
-          console.error(saveMaketDetsils?.data?.result);
+          console.error(saveMaketDetsils?.data?.result, JSON.stringify(marketDetails));
           this.logger.error(
             `Error unable to create SB MarketDetails `,
             SbMarketDetailsService.name,
