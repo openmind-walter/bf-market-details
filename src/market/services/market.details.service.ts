@@ -1,17 +1,16 @@
 import axios from 'axios';
 import { LoggerService } from 'src/common';
 import { MarketBettingType, MarketCatalogue, MarketStatus, } from 'src/models';
-import { READY_FOR_SETTLEMENT_STATES } from 'src/models/marketStatus';
 import { MarketSelection, SelectionDetails } from 'src/models/selectionDetails';
 import { arrayToObjectString, formatString, getIndex } from 'src/utlities';
 import { MarketDetailGet, MarketDetails } from '../../models/marketDetails';
 import { SportType } from '../../models/sportType';
 import { MarketDetailsDTO } from '../dto/MarketDetails.dto';
-import { Process, Processor } from '@nestjs/bull';
-import { Job } from 'bull';
+import { Injectable } from '@nestjs/common';
 
 
-@Processor('market_details')
+
+@Injectable()
 export class MarketDetailsService {
   constructor(private logger: LoggerService
   ) {
@@ -43,10 +42,9 @@ export class MarketDetailsService {
   }
 
 
-  @Process('save_market_details')
-  async getCheckMarketDetilsUpdate(job: Job) {
+  async getCheckMarketDetilsUpdate(data: { market_id, selection_id }) {
     try {
-      const { market_id, selection_id } = job.data;
+      const { market_id, selection_id } = data;
       const market = await this.getMarkets([market_id]);
       if (market) { return await this.createMarketDetails(market, selection_id); }
       else {
