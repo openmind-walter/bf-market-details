@@ -20,7 +20,6 @@ export class SbMarketDetailsService {
     private configService: ConfigService,
     private redisMultiService: RedisMultiService
   ) {
-    console.log('SbMarketDetailsService processor started', process.env.POSTGRES_URL);
   }
 
 

@@ -16,7 +16,6 @@ export class MarketUpdateService implements OnModuleInit, OnModuleDestroy {
 
 
   private pool: Pool;
-
   async onModuleInit() {
     try {
       await this.checkSBPlacebeMarketDetails();
@@ -68,7 +67,7 @@ export class MarketUpdateService implements OnModuleInit, OnModuleDestroy {
         client.query('LISTEN sb_placebet')
       ]);
 
-      client.release(); // Release the pooled connection after LISTEN setup
+    
     } catch (err) {
       this.logger.error(`Database Notification Subscribe: Failed to connect to database`, MarketUpdateService.name);
       process.exit(1);
