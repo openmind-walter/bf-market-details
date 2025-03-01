@@ -7,9 +7,9 @@ import { LoggerService } from 'src/common/logger.service';
 import { BetfairAccountData } from 'src/models/betfairAccountData';
 import { Placebet } from 'src/models/placebet';
 import { formatToCustomDateString } from 'src/utlities';
-import { InjectQueue } from '@nestjs/bull';
-import { Queue } from 'bull';
 import { SBType } from 'src/models';
+import { MarketDetailsService } from './market.details.service';
+import { SbMarketDetailsService } from './sb.market.details.service ';
 
 @Injectable()
 export class MarketUpdateService implements OnModuleInit, OnModuleDestroy {
@@ -35,41 +35,22 @@ export class MarketUpdateService implements OnModuleInit, OnModuleDestroy {
         if (!msg?.payload) return;
 
         try {
-          const payloadObject = JSON.parse(msg.payload);
-
+          const payloadObject = JSON.parse(msg.payload) as Placebet;
+          console.log("+++++++++++++++++++++++++++++++++++++++++++++++++++++++++")
+          console.log("place bet notfication", JSON.stringify(payloadObject))
+          console.log("=========================================================")
           switch (msg.channel) {
             case 'placebet': {
               console.log('DB place bet notification:', payloadObject.SELECTION_ID, payloadObject.MARKET_ID, payloadObject.EVENT_ID);
+              await this.marketDetailsService.getCheckMarketDetilsUpdate({ market_id: payloadObject.MARKET_ID, selection_id: payloadObject.SELECTION_ID })
 
-              await this.marketDetailsService.add(
-                'save_market_details',
-                { market_id: payloadObject.MARKET_ID, selection_id: payloadObject.SELECTION_ID },
-                { removeOnComplete: true, removeOnFail: true, attempts: 2 }
-              );
               break;
             }
-
             case 'sb_placebet': {
-              const queueName =
-                payloadObject.BETTING_TYPE === SBType.BOOKMAKER
-                  ? 'save_market_details_bookmaker'
-                  : payloadObject.BETTING_TYPE === SBType.FANCY
-                    ? 'save_market_details_fancy'
-                    : null;
-
-              if (queueName) {
-                try {
-                  await this.sbMarketDetailsService.add(queueName, { placeBet: payloadObject }, {
-                    removeOnComplete: true,
-                    removeOnFail: true,
-                    attempts: 2,
-                  });
-                } catch (error) {
-                  console.error(`Failed to add job to queue ${queueName}:`, error);
-                }
-              } else {
-                console.warn('Invalid BETTING_TYPE:', payloadObject.BETTING_TYPE);
-              }
+              if (payloadObject.BETTING_TYPE == SBType.BOOKMAKER)
+                this.sbMarketDetailsService.saveBookMakerMarketDetails(payloadObject)
+              else if (payloadObject.BETTING_TYPE == SBType.FANCY)
+                this.sbMarketDetailsService.saveFancyMarketDetails(payloadObject)
               break;
             }
 
@@ -98,8 +79,8 @@ export class MarketUpdateService implements OnModuleInit, OnModuleDestroy {
   constructor(
     private configService: ConfigService,
     private logger: LoggerService,
-    @InjectQueue('market_details') private marketDetailsService: Queue,
-    @InjectQueue('sb_market_details') private sbMarketDetailsService: Queue
+    private marketDetailsService: MarketDetailsService,
+    private sbMarketDetailsService: SbMarketDetailsService
   ) {
     this.currencyUpdate();
     this.bfAccountBalanceUpdate()
@@ -184,32 +165,18 @@ export class MarketUpdateService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
-  @Cron('*/1 * * * *')
+  @Cron('*/5 * * * *')
   private async checkSBPlacebeMarketDetails() {
     try {
       const url = `${process.env.API_SERVER_URL}/v1/api/sb_placebet/pending`
       const response = await axios.get(url);
       if (response.data?.result?.length > 0) {
         const placebets = response.data?.result as Placebet[];
-        await Promise.all(placebets.map(async placebet => {
-          const queueName = placebet.BETTING_TYPE == SBType.BOOKMAKER
-            ? 'save_market_details_bookmaker'
-            : placebet.BETTING_TYPE == SBType.FANCY
-              ? 'save_market_details_fancy'
-              : null;
-          if (queueName) {
-            try {
-              await this.sbMarketDetailsService.add(queueName, { placeBet: placebet }, {
-                removeOnComplete: true,
-                removeOnFail: true,
-                attempts: 2,
-              });
-            } catch (error) {
-              console.error(`Failed to add job to queue ${queueName}:`, error);
-            }
-          } else {
-            console.warn('Invalid BETTING_TYPE:', placebet.BETTING_TYPE);
-          }
+        await Promise.all(placebets.map(async payloadObject => {
+          if (payloadObject.BETTING_TYPE == SBType.BOOKMAKER)
+            return this.sbMarketDetailsService.saveBookMakerMarketDetails(payloadObject)
+          else if (payloadObject.BETTING_TYPE == SBType.FANCY)
+            return this.sbMarketDetailsService.saveFancyMarketDetails(payloadObject)
         }));
       }
 
@@ -218,28 +185,20 @@ export class MarketUpdateService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
-  @Cron('*/1 * * * *')
+  @Cron('*/3 * * * *')
   private async checkBFPlacebeMarketDetails() {
     try {
       const url = `${process.env.API_SERVER_URL}/v1/api/bf_placebet/pending`
       const response = await axios.get(url);
       if (response.data?.result?.length > 0) {
         const placebets = response.data?.result as Placebet[];
-        await Promise.all(placebets.map(async placebet => {
-          this.marketDetailsService.add('save_market_details', { market_id: placebet.MARKET_ID, selection_id: placebet.SELECTION_ID }, {
-            removeOnComplete: true,
-            removeOnFail: true,
-            attempts: 2
-          });
+        await Promise.all(placebets.map(async payloadObject => {
+          await this.marketDetailsService.getCheckMarketDetilsUpdate({ market_id: payloadObject.MARKET_ID, selection_id: payloadObject.SELECTION_ID })
         }));
       }
-
     } catch (error) {
       this.logger.error(`checkBFPlacebeMarketDetails ${error}`, MarketUpdateService.name);
     }
-
-
-
   }
 
 }
