@@ -2,7 +2,7 @@ import { Injectable, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Cron } from '@nestjs/schedule';
 import axios from 'axios';
-import { Client } from 'pg';
+import { Pool } from 'pg';
 import { LoggerService } from 'src/common/logger.service';
 import { BetfairAccountData } from 'src/models/betfairAccountData';
 import { Placebet } from 'src/models/placebet';
@@ -13,59 +13,85 @@ import { SBType } from 'src/models';
 
 @Injectable()
 export class MarketUpdateService implements OnModuleInit, OnModuleDestroy {
-  private client: Client;
+
+
+  private pool: Pool;
 
   async onModuleInit() {
     try {
-
       await this.checkSBPlacebeMarketDetails();
       await this.checkBFPlacebeMarketDetails();
-      this.client = new Client({
-        connectionString: process.env.POSTGRES_URL
+
+      this.pool = new Pool({
+        connectionString: process.env.POSTGRES_URL,
+        max: 10, // Set max concurrent connections
+        idleTimeoutMillis: 30000, // Close idle clients after 30 seconds
+        connectionTimeoutMillis: 2000, // Timeout for acquiring a connection
       });
-      await this.client.connect();
 
-      this.client.on('notification', async (msg) => {
-        const payloadObject = JSON.parse(msg?.payload) as Placebet;
-        if (msg.channel === 'placebet') {
-          console.log('========================================================================');
-          console.log('DB place bet notification SELECTION: ', payloadObject.SELECTION_ID, ' MARKET_ID: ', payloadObject.MARKET_ID, ' EVENT_ID: ', payloadObject.EVENT_ID)
-          this.marketDetailsService.add('save_market_details', { market_id: payloadObject.MARKET_ID, selection_id: payloadObject.SELECTION_ID }, {
-            removeOnComplete: true,
-            removeOnFail: true,
-            attempts: 2
-          });
-        }
+      const client = await this.pool.connect(); // Get a pooled connection
 
-        if (msg.channel === 'sb_placebet') {
-          const queueName = payloadObject.BETTING_TYPE == SBType.BOOKMAKER
-            ? 'save_market_details_bookmaker'
-            : payloadObject.BETTING_TYPE == SBType.FANCY
-              ? 'save_market_details_fancy'
-              : null;
+      client.on('notification', async (msg) => {
+        if (!msg?.payload) return;
 
-          if (queueName) {
-            try {
-              await this.sbMarketDetailsService.add(queueName, { placeBet: payloadObject }, {
-                removeOnComplete: true,
-                removeOnFail: true,
-                attempts: 2,
-              });
-            } catch (error) {
-              console.error(`Failed to add job to queue ${queueName}:`, error);
+        try {
+          const payloadObject = JSON.parse(msg.payload);
+
+          switch (msg.channel) {
+            case 'placebet': {
+              console.log('DB place bet notification:', payloadObject.SELECTION_ID, payloadObject.MARKET_ID, payloadObject.EVENT_ID);
+
+              await this.marketDetailsService.add(
+                'save_market_details',
+                { market_id: payloadObject.MARKET_ID, selection_id: payloadObject.SELECTION_ID },
+                { removeOnComplete: true, removeOnFail: true, attempts: 2 }
+              );
+              break;
             }
-          } else {
-            console.warn('Invalid BETTING_TYPE:', payloadObject.BETTING_TYPE);
+
+            case 'sb_placebet': {
+              const queueName =
+                payloadObject.BETTING_TYPE === SBType.BOOKMAKER
+                  ? 'save_market_details_bookmaker'
+                  : payloadObject.BETTING_TYPE === SBType.FANCY
+                    ? 'save_market_details_fancy'
+                    : null;
+
+              if (queueName) {
+                try {
+                  await this.sbMarketDetailsService.add(queueName, { placeBet: payloadObject }, {
+                    removeOnComplete: true,
+                    removeOnFail: true,
+                    attempts: 2,
+                  });
+                } catch (error) {
+                  console.error(`Failed to add job to queue ${queueName}:`, error);
+                }
+              } else {
+                console.warn('Invalid BETTING_TYPE:', payloadObject.BETTING_TYPE);
+              }
+              break;
+            }
+
+            default:
+              console.warn('Unhandled notification channel:', msg.channel);
           }
+        } catch (error) {
+          console.error(`Failed to process notification: ${msg.channel}`, error);
         }
       });
-      await this.client.query('LISTEN placebet');
-      await this.client.query('LISTEN sb_placebet');
+
+      // Listen to PostgreSQL notifications using a pooled connection
+      await Promise.allSettled([
+        client.query('LISTEN placebet'),
+        client.query('LISTEN sb_placebet')
+      ]);
+
+      client.release(); // Release the pooled connection after LISTEN setup
     } catch (err) {
-      this.logger.error(` subscribe placebet databse notification : can't connect  to database`, MarketUpdateService.name);
+      this.logger.error(`Database Notification Subscribe: Failed to connect to database`, MarketUpdateService.name);
       process.exit(1);
     }
-
   }
 
 
@@ -82,12 +108,11 @@ export class MarketUpdateService implements OnModuleInit, OnModuleDestroy {
 
 
   async onModuleDestroy() {
-    await this.client.end();
-    console.log('Disconnected from PostgreSQL');
+    if (this.pool) {
+      await this.pool.end();
+      console.log('Disconnected from PostgreSQL');
+    }
   }
-
-
-
 
   @Cron(`0 0 */${process.env.CURRENCY_CORN_HOUR ?? 1} * * *`)
   private async currencyUpdate() {
@@ -159,7 +184,7 @@ export class MarketUpdateService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
-  @Cron('*/1 * * * *') 
+  @Cron('*/1 * * * *')
   private async checkSBPlacebeMarketDetails() {
     try {
       const url = `${process.env.API_SERVER_URL}/v1/api/sb_placebet/pending`
@@ -191,31 +216,31 @@ export class MarketUpdateService implements OnModuleInit, OnModuleDestroy {
     } catch (err) {
       this.logger.error(`checkSBPlacebeMarketDetails ${err}`, MarketUpdateService.name);
     }
- }
+  }
 
- @Cron('*/1 * * * *') 
-private async checkBFPlacebeMarketDetails() {   
-try {
-   const url = `${process.env.API_SERVER_URL}/v1/api/bf_placebet/pending`
-    const response = await axios.get(url);
-    if (response.data?.result?.length > 0) {
-      const placebets = response.data?.result as Placebet[];
-      await Promise.all(placebets.map(async placebet => {
-        this.marketDetailsService.add('save_market_details', { market_id: placebet.MARKET_ID, selection_id: placebet.SELECTION_ID }, {
-          removeOnComplete: true,
-          removeOnFail: true,
-          attempts: 2
-        });
-      }));
+  @Cron('*/1 * * * *')
+  private async checkBFPlacebeMarketDetails() {
+    try {
+      const url = `${process.env.API_SERVER_URL}/v1/api/bf_placebet/pending`
+      const response = await axios.get(url);
+      if (response.data?.result?.length > 0) {
+        const placebets = response.data?.result as Placebet[];
+        await Promise.all(placebets.map(async placebet => {
+          this.marketDetailsService.add('save_market_details', { market_id: placebet.MARKET_ID, selection_id: placebet.SELECTION_ID }, {
+            removeOnComplete: true,
+            removeOnFail: true,
+            attempts: 2
+          });
+        }));
+      }
+
+    } catch (error) {
+      this.logger.error(`checkBFPlacebeMarketDetails ${error}`, MarketUpdateService.name);
     }
-  
-} catch (error) {
-  this.logger.error(`checkBFPlacebeMarketDetails ${error}`, MarketUpdateService.name);
-}
 
 
 
-}
+  }
 
 }
 
