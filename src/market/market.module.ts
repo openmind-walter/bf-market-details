@@ -67,16 +67,4 @@ import { Queue } from 'bull';
     ),
   ],
 })
-export class MarketModule implements OnModuleInit {
-  constructor(
-    @InjectQueue('market_details') private readonly marketDetailsQueue: Queue,
-    @InjectQueue('sb_market_details') private readonly sbMarketDetailsQueue: Queue,
-  ) { }
-
-  async onModuleInit() {
-    await this.marketDetailsQueue.clean(0, 'completed');
-    await this.marketDetailsQueue.clean(0, 'failed');
-    await this.sbMarketDetailsQueue.clean(0, 'completed');
-    await this.sbMarketDetailsQueue.clean(0, 'failed');
-  }
-}
+export class MarketModule { }

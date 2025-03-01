@@ -17,7 +17,7 @@ export class MarketUpdateService implements OnModuleInit, OnModuleDestroy {
 
   async onModuleInit() {
     try {
-
+      console.log('API_SERVER_URL', process.env.API_SERVER_URL);
       await this.checkSBPlacebeMarketDetails();
       await this.checkBFPlacebeMarketDetails();
       this.client = new Client({
@@ -160,7 +160,7 @@ export class MarketUpdateService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
-  @Cron('*/1 * * * *') 
+  @Cron('*/1 * * * *')
   private async checkSBPlacebeMarketDetails() {
     try {
       const url = `${process.env.API_SERVER_URL}/v1/api/sb_placebet/pending`
@@ -192,31 +192,32 @@ export class MarketUpdateService implements OnModuleInit, OnModuleDestroy {
     } catch (err) {
       this.logger.error(`checkSBPlacebeMarketDetails ${err}`, MarketUpdateService.name);
     }
- }
+  }
 
- @Cron('*/1 * * * *') 
-private async checkBFPlacebeMarketDetails() {   
-try {
-   const url = `${process.env.API_SERVER_URL}/v1/api/bf_placebet/pending`
-    const response = await axios.get(url);
-    if (response.data?.result?.length > 0) {
-      const placebets = response.data?.result as Placebet[];
-      await Promise.all(placebets.map(async placebet => {
-        this.marketDetailsService.add('save_market_details', { market_id: placebet.MARKET_ID, selection_id: placebet.SELECTION_ID }, {
-          removeOnComplete: true,
-          removeOnFail: true,
-          attempts: 2
-        });
-      }));
+  @Cron('*/1 * * * *')
+  private async checkBFPlacebeMarketDetails() {
+    try {
+
+      const url = `${process.env.API_SERVER_URL}/v1/api/bf_placebet/pending`
+      const response = await axios.get(url);
+      if (response.data?.result?.length > 0) {
+        const placebets = response.data?.result as Placebet[];
+        await Promise.all(placebets.map(async placebet => {
+          this.marketDetailsService.add('save_market_details', { market_id: placebet.MARKET_ID, selection_id: placebet.SELECTION_ID }, {
+            removeOnComplete: true,
+            removeOnFail: true,
+            attempts: 2
+          });
+        }));
+      }
+
+    } catch (error) {
+      this.logger.error(`checkBFPlacebeMarketDetails ${error}`, MarketUpdateService.name);
     }
-  
-} catch (error) {
-  this.logger.error(`checkBFPlacebeMarketDetails ${error}`, MarketUpdateService.name);
-}
 
 
 
-}
+  }
 
 }
 
