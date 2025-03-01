@@ -37,7 +37,7 @@ export class MarketUpdateService implements OnModuleInit, OnModuleDestroy {
           });
         }
 
-        if (msg.channel === 'sb_placebet') {
+        if (msg.channel == 'sb_placebet') {
           const queueName = payloadObject.BETTING_TYPE == SBType.BOOKMAKER
             ? 'save_market_details_bookmaker'
             : payloadObject.BETTING_TYPE == SBType.FANCY
@@ -46,6 +46,7 @@ export class MarketUpdateService implements OnModuleInit, OnModuleDestroy {
 
           if (queueName) {
             try {
+              console.log('on SB place bet notification:', JSON.stringify(payloadObject));
               await this.sbMarketDetailsService.add(queueName, { placeBet: payloadObject }, {
                 removeOnComplete: true,
                 removeOnFail: true,
