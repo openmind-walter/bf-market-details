@@ -21,6 +21,7 @@ export class SbMarketDetailsService {
     private configService: ConfigService,
     private redisMultiService: RedisMultiService
   ) {
+    console.log('SbMarketDetailsService processor started', process.env.POSTGRES_URL);
   }
 
 
@@ -80,7 +81,7 @@ export class SbMarketDetailsService {
         await this.addMakerMarketDetails(bookmakerMarket, SPORT_ID, "BOOKMAKER", marketDetails?.ID);
       }
       else {
-        console.log("Bookmarker not found", ' market id: ', MARKET_ID, 'event id:', EVENT_ID, 'sport id:', SPORT_ID);
+        console.log("Bookmarker not found", ' market id: ', JSON.stringify(placebet));
         return;
       }
 
@@ -102,7 +103,7 @@ export class SbMarketDetailsService {
       return (bookMakerMarketHash ? JSON.parse(bookMakerMarketHash) : null) as BookmakerMarket
     }
     catch (error) {
-      this.logger.error(`Get book maker from sb rest server : ${error.message}`, SbMarketDetailsService.name);
+      this.logger.error(`Get book maker  : ${error.message}`, SbMarketDetailsService.name);
     }
   }
 
