@@ -20,11 +20,11 @@ export class WhiteLabelBMService implements OnModuleInit {
    }
 
   async onModuleInit() {
-    await this.getAllActiveOfWhiteLabelsBM();
-    await this.subscribeDBWLBMUpdate();
+    // await this.getAllActiveOfWhiteLabelsBM();
+    // await this.subscribeDBWLBMUpdate();
   }
 
-  @Cron('0 * * * *')
+  // @Cron('0 * * * *')
   async removeExpiiredSBMarkets() {
     try {
       await this.redisMultiService.deleteExpiredValues(configuration.redis.client.clientFrontEnd, 'sb_');

@@ -3,8 +3,6 @@ import { LoggerService } from 'src/common/logger.service';
 import { formatString } from 'src/utlities';
 import { MarketDetailsDTO } from '../dto/MarketDetails.dto';
 import { MarketSelection, SelectionDetails } from 'src/models/selectionDetails';
-import { Process, Processor } from '@nestjs/bull';
-import { Job } from 'bull';
 import { ConfigService } from '@nestjs/config';
 import { BookmakerMarket } from 'src/models/bookmaker.market';
 import { Placebet } from 'src/models/placebet';
@@ -12,10 +10,11 @@ import { RedisMultiService } from 'src/redis/redis.multi.service';
 import { CachedKeys } from 'src/utlities/memcachedKeys';
 import configuration from 'src/configuration';
 import { FancyMarket } from 'src/models/fancy.market';
+import { Injectable } from '@nestjs/common';
 
 
 
-@Processor('sb_market_details')
+@Injectable()
 export class SbMarketDetailsService {
   constructor(private logger: LoggerService,
     private configService: ConfigService,
@@ -64,10 +63,10 @@ export class SbMarketDetailsService {
 
 
 
-  @Process('save_market_details_bookmaker')
-  async saveBookMakerMarketDetails(job: Job) {
+
+  async saveBookMakerMarketDetails(placebet: Placebet) {
     try {
-      const placebet = job.data?.placeBet as Placebet;
+
       if (!placebet) {
         console.error("on save bookmaker save_market_details place bet  not  found")
         return
@@ -80,7 +79,7 @@ export class SbMarketDetailsService {
         await this.addMakerMarketDetails(bookmakerMarket, SPORT_ID, "BOOKMAKER", marketDetails?.ID);
       }
       else {
-        console.log("Bookmarker not found", ' market id: ', MARKET_ID, 'event id:', EVENT_ID, 'sport id:', SPORT_ID);
+        console.log("Bookmarker not found", ' market id: ', JSON.stringify(placebet));
         return;
       }
 
@@ -102,7 +101,7 @@ export class SbMarketDetailsService {
       return (bookMakerMarketHash ? JSON.parse(bookMakerMarketHash) : null) as BookmakerMarket
     }
     catch (error) {
-      this.logger.error(`Get book maker from sb rest server : ${error.message}`, SbMarketDetailsService.name);
+      this.logger.error(`Get book maker  : ${error.message}`, SbMarketDetailsService.name);
     }
   }
 
@@ -196,11 +195,8 @@ export class SbMarketDetailsService {
 
 
 
-
-  @Process('save_market_details_fancy')
-  async saveFancyMarketDetails(job: Job) {
+  async saveFancyMarketDetails(placebet: Placebet) {
     try {
-      const placebet = job.data?.placeBet as Placebet;
       if (!placebet) {
         console.error("on save bookmaker save_market_details place bet not  founs")
         return
@@ -229,8 +225,6 @@ export class SbMarketDetailsService {
 
   private async getFancyMarket(eventId: string, serviceId, providerId) {
     try {
-      // const bookMakerEvent = await axios.get(`${this.configService.get('SB_REST_SERVER_URL')}/sb/fancy/event-market/${eventId}/${marketId}`);
-      // return ((bookMakerEvent?.data?.message == "Success") ? bookMakerEvent?.data?.data : null) as FancyEventMarket
       const { dragonflyClient, sbHashKey } = configuration
       const field = CachedKeys.getFancyStoreHashField(eventId, serviceId, providerId);
       const bookMakerMarketHash = await this.redisMultiService.hGet(dragonflyClient, sbHashKey, field);
