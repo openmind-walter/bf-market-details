@@ -125,7 +125,6 @@ export class MarketDetailsService {
         if (marketCatalogue?.runners?.length == 0) return;
         const runnerIds = marketCatalogue?.runners.map(runner => runner.selectionId).join(',');
         const selections = await this.getSelectionDetails(runnerIds);
-        console.log(" BF selections for market id:", marketCatalogue?.marketId, selections?.length);
         for (let i = 0; i < marketCatalogue?.runners?.length; i++) {
           const runner = marketCatalogue?.runners[i]
           if (runner) {
