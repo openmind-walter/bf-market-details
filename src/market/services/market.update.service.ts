@@ -171,7 +171,8 @@ export class MarketUpdateService implements OnModuleInit, OnModuleDestroy {
       const url = `${process.env.API_SERVER_URL}/v1/api/sb_placebet/pending`
       const response = await axios.get(url);
       if (response.data?.result?.length > 0) {
-        const placebets = response.data?.result as Placebet[];
+        let placebets = response.data?.result as Placebet[];
+        placebets = this.getUniquePlacebets(placebets);
         await Promise.all(placebets.map(async payloadObject => {
           if (payloadObject.BETTING_TYPE == SBType.BOOKMAKER)
             return this.sbMarketDetailsService.saveBookMakerMarketDetails(payloadObject)
@@ -191,7 +192,8 @@ export class MarketUpdateService implements OnModuleInit, OnModuleDestroy {
       const url = `${process.env.API_SERVER_URL}/v1/api/bf_placebet/pending`
       const response = await axios.get(url);
       if (response.data?.result?.length > 0) {
-        const placebets = response.data?.result as Placebet[];
+        let placebets = response.data?.result as Placebet[];
+        placebets = this.getUniquePlacebets(placebets);
         await Promise.all(placebets.map(async payloadObject => {
           await this.marketDetailsService.getCheckMarketDetilsUpdate({ market_id: payloadObject.MARKET_ID, selection_id: payloadObject.SELECTION_ID })
         }));
@@ -199,6 +201,20 @@ export class MarketUpdateService implements OnModuleInit, OnModuleDestroy {
     } catch (error) {
       this.logger.error(`checkBFPlacebeMarketDetails ${error}`, MarketUpdateService.name);
     }
+  }
+
+  private getUniquePlacebets(placebets: Placebet[]): Placebet[] {
+    if (!placebets || placebets?.length == 0) return []
+    const seen = new Set<string>();
+
+    return placebets?.filter((placebet) => {
+      const key = `${placebet.MARKET_ID}-${placebet.EVENT_ID}`;
+      if (seen.has(key)) {
+        return false;
+      }
+      seen.add(key);
+      return true;
+    });
   }
 
 }
