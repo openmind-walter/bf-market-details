@@ -152,7 +152,7 @@ export class SbMarketDetailsService {
       if (market?.runners?.length == 0) return;
       const runnerIds = market?.runners.map(runner => runner.selectionId).join(',');
       const selections = await this.getSelectionDetails(runnerIds);
-      console.log(" selections ", market?.marketId, selections?.length)
+      console.log(" SB selections  for  market id:", market?.marketId, selections?.length);
       if (marketDeatailsId) {
         for (let i = 0; i < market?.runners?.length; i++) {
           const runner = market?.runners[i]
