@@ -130,7 +130,7 @@ export class MarketDetailsService {
           const runner = marketCatalogue?.runners[i]
           if (runner) {
             let selectionId = null;
-            const isSelectionExists = selections.find(selection => selection?.ID == runner?.selectionId)
+            const isSelectionExists = selections.find(selection => selection?.EXTERNAL_SELECTION_ID == runner?.selectionId)
             if (!isSelectionExists) {
               let selectionDetails: SelectionDetails = new SelectionDetails();
               selectionDetails.EXTERNAL_SELECTION_ID = runner?.selectionId;
@@ -239,7 +239,7 @@ export class MarketDetailsService {
 
   private async getSelectionDetails(SELECTION_IDS) {
     try {
-      return (await axios.post(`${process.env.API_SERVER_URL}/v1/api/selection_details/bySelections`, { SELECTION_IDS }))?.data?.result as { ID, SELECTION_NAME }[];
+      return (await axios.post(`${process.env.API_SERVER_URL}/v1/api/selection_details/bySelections`, { SELECTION_IDS }))?.data?.result as { ID, SELECTION_NAME, EXTERNAL_SELECTION_ID }[];
     }
     catch (error) {
       this.logger.error(
