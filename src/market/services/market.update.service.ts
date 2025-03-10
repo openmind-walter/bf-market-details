@@ -46,6 +46,7 @@ export class MarketUpdateService implements OnModuleInit, OnModuleDestroy {
               break;
             }
             case 'sb_placebet': {
+              console.log('DB place bet notification:', payloadObject.SELECTION_ID, payloadObject.MARKET_ID, payloadObject.EVENT_ID);
               if (payloadObject.BETTING_TYPE == SBType.BOOKMAKER)
                 this.sbMarketDetailsService.saveBookMakerMarketDetails(payloadObject)
               else if (payloadObject.BETTING_TYPE == SBType.FANCY)
@@ -67,7 +68,7 @@ export class MarketUpdateService implements OnModuleInit, OnModuleDestroy {
         client.query('LISTEN sb_placebet')
       ]);
 
-    
+
     } catch (err) {
       this.logger.error(`Database Notification Subscribe: Failed to connect to database`, MarketUpdateService.name);
       process.exit(1);

@@ -16,8 +16,8 @@ export class WhiteLabelBMService implements OnModuleInit {
   private client: Client;
 
   constructor(private logger: LoggerService, private configService: ConfigService, private redisMultiService: RedisMultiService) {
-    this.removeExpiiredSBMarkets();
-   }
+
+  }
 
   async onModuleInit() {
     // await this.getAllActiveOfWhiteLabelsBM();

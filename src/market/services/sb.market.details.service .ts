@@ -154,6 +154,7 @@ export class SbMarketDetailsService {
       const selections = await this.getSelectionDetails(runnerIds);
       console.log(" SB selections  for  market id:", market?.marketId, selections?.length);
       if (marketDeatailsId) {
+        const marketSelections = await this.getMarketSelectionDetails(marketDeatailsId);
         for (let i = 0; i < market?.runners?.length; i++) {
           const runner = market?.runners[i]
           if (runner) {
@@ -170,7 +171,6 @@ export class SbMarketDetailsService {
             } else selectionId = isSelectionExists?.ID;
 
             if (selectionId) {
-              const marketSelections = await this.getMarketSelectionDetails(marketDeatailsId);
               if (!marketSelections?.find(ms => ms.SELECTION_DETAILS_ID == selectionId)) {
                 let marketSelection: MarketSelection = new MarketSelection()
                 marketSelection.SELECTION_DETAILS_ID = selectionId
