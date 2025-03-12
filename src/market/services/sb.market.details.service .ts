@@ -37,13 +37,13 @@ export class SbMarketDetailsService {
   }
 
 
-  private async getSelectionDetails(selection_id) {
+  private async getSelectionDetails(SELECTION_IDS) {
     try {
-      return (await axios.get(`${process.env.API_SERVER_URL}/v1/api/selection_details/bySelection/${selection_id}`))?.data?.result[0] as { ID, SELECTION_NAME };
+      return (await axios.post(`${process.env.API_SERVER_URL}/v1/api/selection_details/bySelections`, { SELECTION_IDS }))?.data?.result as { ID, SELECTION_NAME, EXTERNAL_SELECTION_ID }[];
     }
     catch (error) {
       this.logger.error(
-        `get Selection details ${selection_id} : ${error}`,
+        `get Selection details ${SELECTION_IDS} : ${error}`,
         SbMarketDetailsService.name,
       );
     }
@@ -149,12 +149,16 @@ export class SbMarketDetailsService {
           );
         }
       }
+      if (market?.runners?.length == 0) return;
+      const runnerIds = market?.runners.map(runner => runner.selectionId).join(',');
+      const selections = await this.getSelectionDetails(runnerIds);
       if (marketDeatailsId) {
+        const marketSelections = await this.getMarketSelectionDetails(marketDeatailsId);
         for (let i = 0; i < market?.runners?.length; i++) {
           const runner = market?.runners[i]
           if (runner) {
             let selectionId = null;
-            const isSelectionExists = await this.getSelectionDetails(runner?.selectionId);
+            const isSelectionExists = selections.find(selection => selection?.EXTERNAL_SELECTION_ID == runner?.selectionId)
             if (!isSelectionExists) {
               let selectionDetails: SelectionDetails = new SelectionDetails();
               selectionDetails.EXTERNAL_SELECTION_ID = runner?.selectionId;
@@ -166,7 +170,6 @@ export class SbMarketDetailsService {
             } else selectionId = isSelectionExists?.ID;
 
             if (selectionId) {
-              const marketSelections = await this.getMarketSelectionDetails(marketDeatailsId);
               if (!marketSelections?.find(ms => ms.SELECTION_DETAILS_ID == selectionId)) {
                 let marketSelection: MarketSelection = new MarketSelection()
                 marketSelection.SELECTION_DETAILS_ID = selectionId

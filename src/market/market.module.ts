@@ -7,7 +7,6 @@ import { MarketUpdateService } from './services/market.update.service';
 import { SportService } from './services/sport.details.service';
 import { RedisModule } from 'src/redis/redis.module';
 import { SbMarketDetailsService } from './services/sb.market.details.service ';
-import { WhiteLabelBMService } from './services/whiteLabelBM.service';
 import { BFResettlementsService } from './services/bf.resettlements.service';
 
 
@@ -19,7 +18,6 @@ import { BFResettlementsService } from './services/bf.resettlements.service';
     MarketDetailsService,
     SbMarketDetailsService,
     SportService,
-    WhiteLabelBMService,
     BFResettlementsService
   ],
   imports: [

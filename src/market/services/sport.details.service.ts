@@ -16,8 +16,8 @@ export class SportService implements OnModuleInit {
   constructor(private logger: LoggerService, private configService: ConfigService, private redisMultiService: RedisMultiService) { }
 
   async onModuleInit() {
-    await this.getActiveOfWhiteLabels();
-    await this.subscribeDBSportUpdate();
+    // await this.getActiveOfWhiteLabels();
+    //  await this.subscribeDBSportUpdate();
     await this.subscribeQuoteSportUpdate();
   }
 
