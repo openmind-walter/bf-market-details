@@ -234,11 +234,15 @@ export class MarketUpdateService implements OnModuleInit, OnModuleDestroy {
 
       if (response.data?.result?.length > 0) {
         const navConfigs = response.data.result as NavgationConfig[];
-        const chunkSize = 10;
-        const notFoundIds: number[] = [];
+        const uniqueNavConfigs = Array.from(
+          new Map(navConfigs.map(item => [item.NAV_ID, item])).values()
+        );
 
-        for (let i = 0; i < navConfigs.length; i += chunkSize) {
-          const chunk = navConfigs.slice(i, i + chunkSize);
+        const chunkSize = 10;
+        const notFoundIds: string[] = [];
+
+        for (let i = 0; i < uniqueNavConfigs.length; i += chunkSize) {
+          const chunk = uniqueNavConfigs.slice(i, i + chunkSize);
           const marketIds = chunk.map(item => item.NAV_ID);
           const marketIdString = marketIds.join(',');
 
@@ -260,7 +264,7 @@ export class MarketUpdateService implements OnModuleInit, OnModuleDestroy {
           for (const nav of chunk) {
             const market = marketMap.get(nav.NAV_ID);
             if (market?.status == MarketBookStatus.CLOSED) {
-              notFoundIds.push(nav.ID);
+              notFoundIds.push(nav.NAV_ID);
             }
           }
 
@@ -270,7 +274,7 @@ export class MarketUpdateService implements OnModuleInit, OnModuleDestroy {
         if (notFoundIds.length > 0) {
           const deleteResponse = await axios.post(
             `${process.env.API_SERVER_URL}/v1/api/navigation_list/delete`,
-            { IDS: notFoundIds.join(',') },
+            { NAV_IDS: notFoundIds.join(',') },
           );
 
           this.logger.info(
@@ -285,8 +289,6 @@ export class MarketUpdateService implements OnModuleInit, OnModuleDestroy {
       this.logger.error(`clearClosedNavgationConfigMarket failed: ${error}`, MarketUpdateService.name);
     }
   }
-
-
 
 
 }
