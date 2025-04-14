@@ -40,4 +40,9 @@ export enum BFBetResult {
 }
 
 
+export interface NavgationConfig {
+    ID: number,
+    NAV_ID: string
+}
+
 
