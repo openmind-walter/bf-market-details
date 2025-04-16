@@ -7,9 +7,10 @@ import { LoggerService } from 'src/common/logger.service';
 import { BetfairAccountData } from 'src/models/betfairAccountData';
 import { Placebet } from 'src/models/placebet';
 import { formatToCustomDateString } from 'src/utlities';
-import { SBType } from 'src/models';
+import { MarketCatalogue, NavgationConfig, SBType } from 'src/models';
 import { MarketDetailsService } from './market.details.service';
 import { SbMarketDetailsService } from './sb.market.details.service ';
+import { MarketBook, MarketBookStatus } from 'src/models/marketBook';
 
 @Injectable()
 export class MarketUpdateService implements OnModuleInit, OnModuleDestroy {
@@ -23,7 +24,7 @@ export class MarketUpdateService implements OnModuleInit, OnModuleDestroy {
 
       this.pool = new Pool({
         connectionString: process.env.POSTGRES_URL,
-        max: 10, // Set max concurrent connections
+        max: 1,
         idleTimeoutMillis: 30000, // Close idle clients after 30 seconds
         connectionTimeoutMillis: 2000, // Timeout for acquiring a connection
       });
@@ -31,35 +32,42 @@ export class MarketUpdateService implements OnModuleInit, OnModuleDestroy {
       const client = await this.pool.connect(); // Get a pooled connection
 
       client.on('notification', async (msg) => {
-        if (!msg?.payload) return;
+        setImmediate(async () => {
+          if (!msg?.payload) return;
 
-        try {
-          const payloadObject = JSON.parse(msg.payload) as Placebet;
-          console.log("+++++++++++++++++++++++++++++++++++++++++++++++++++++++++")
-          console.log("place bet notfication", JSON.stringify(payloadObject))
-          console.log("=========================================================")
-          switch (msg.channel) {
-            case 'placebet': {
-              console.log('DB place bet notification:', payloadObject.SELECTION_ID, payloadObject.MARKET_ID, payloadObject.EVENT_ID);
-              await this.marketDetailsService.getCheckMarketDetilsUpdate({ market_id: payloadObject.MARKET_ID, selection_id: payloadObject.SELECTION_ID })
+          try {
+            const payloadObject = JSON.parse(msg.payload) as Placebet;
+            console.log("+++++++++++++++++++++++++++++++++++++++++++++++++++++++++")
+            console.log("place bet notfication", JSON.stringify(payloadObject))
+            console.log("=========================================================")
+            switch (msg.channel) {
+              case 'placebet': {
+                console.log('DB place bet notification:', payloadObject.SELECTION_ID, payloadObject.MARKET_ID, payloadObject.EVENT_ID);
+                await this.marketDetailsService.getCheckMarketDetilsUpdate({ market_id: payloadObject.MARKET_ID, selection_id: payloadObject.SELECTION_ID })
 
-              break;
+                break;
+              }
+              case 'sb_placebet': {
+                console.log('DB place bet notification:', payloadObject.SELECTION_ID, payloadObject.MARKET_ID, payloadObject.EVENT_ID);
+                if (payloadObject.BETTING_TYPE == SBType.BOOKMAKER)
+                  this.sbMarketDetailsService.saveBookMakerMarketDetails(payloadObject)
+                else if (payloadObject.BETTING_TYPE == SBType.FANCY)
+                  this.sbMarketDetailsService.saveFancyMarketDetails(payloadObject)
+                break;
+              }
+
+              default:
+                console.warn('Unhandled notification channel:', msg.channel);
             }
-            case 'sb_placebet': {
-              console.log('DB place bet notification:', payloadObject.SELECTION_ID, payloadObject.MARKET_ID, payloadObject.EVENT_ID);
-              if (payloadObject.BETTING_TYPE == SBType.BOOKMAKER)
-                this.sbMarketDetailsService.saveBookMakerMarketDetails(payloadObject)
-              else if (payloadObject.BETTING_TYPE == SBType.FANCY)
-                this.sbMarketDetailsService.saveFancyMarketDetails(payloadObject)
-              break;
-            }
-
-            default:
-              console.warn('Unhandled notification channel:', msg.channel);
+          } catch (error) {
+            console.error(`Failed to process notification: ${msg.channel}`, error);
           }
-        } catch (error) {
-          console.error(`Failed to process notification: ${msg.channel}`, error);
-        }
+        });
+      });
+
+      client.on('end', () => {
+        this.logger.error('PostgreSQL client connection ended. Exiting...', MarketUpdateService.name);
+        process.exit(1);
       });
 
       // Listen to PostgreSQL notifications using a pooled connection
@@ -216,6 +224,72 @@ export class MarketUpdateService implements OnModuleInit, OnModuleDestroy {
       return true;
     });
   }
+
+
+  @Cron('0 */3 * * *') // Every 3 hours
+  private async clearClosedNavgationConfigMarket() {
+    try {
+      const url = `${process.env.API_SERVER_URL}/v1/api/navigation_list/market`;
+      const response = await axios.get(url);
+
+      if (response.data?.result?.length > 0) {
+        const navConfigs = response.data.result as NavgationConfig[];
+        const uniqueNavConfigs = Array.from(
+          new Map(navConfigs.map(item => [item.NAV_ID, item])).values()
+        );
+
+        const chunkSize = 10;
+        const notFoundIds: string[] = [];
+
+        for (let i = 0; i < uniqueNavConfigs.length; i += chunkSize) {
+          const chunk = uniqueNavConfigs.slice(i, i + chunkSize);
+          const marketIds = chunk.map(item => item.NAV_ID);
+          const marketIdString = marketIds.join(',');
+
+          const marketBookUrl = `${process.env.BF_REST_SERVER_URL}/bf/list-market-book?marketIds=${marketIdString}&bestPricesDepth=1`;
+
+          let marketBookResponse: MarketBook[] = [];
+
+          try {
+            const res = await axios.get(marketBookUrl);
+            marketBookResponse = res?.data?.data || [];
+          } catch (err) {
+            this.logger.error(`Failed to fetch market books for IDs: ${marketIdString} for  clearClosedNavgationConfigMarket`, MarketUpdateService.name);
+            continue; // Skip this chunk if it fails
+          }
+
+          const marketMap = new Map<string, MarketBook>();
+          marketBookResponse.forEach(book => marketMap.set(book.marketId, book));
+
+          for (const nav of chunk) {
+            const market = marketMap.get(nav.NAV_ID);
+            if (market?.status == MarketBookStatus.CLOSED) {
+              notFoundIds.push(nav.NAV_ID);
+            }
+          }
+
+          this.logger.info(`Checked NAV_IDs: ${marketIdString}`, MarketUpdateService.name);
+        }
+
+        if (notFoundIds.length > 0) {
+          const deleteResponse = await axios.post(
+            `${process.env.API_SERVER_URL}/v1/api/navigation_list/delete`,
+            { NAV_IDS: notFoundIds.join(',') },
+          );
+
+          this.logger.info(
+            `Removed CLOSED or missing markets from navigation config. ${deleteResponse?.data} Affected market ids: ${notFoundIds.join(', ')}`,
+            MarketUpdateService.name
+          );
+        } else {
+          this.logger.info(`No closed/missing markets found for  clear Closed navgation config market`, MarketUpdateService.name);
+        }
+      }
+    } catch (error) {
+      this.logger.error(`clearClosedNavgationConfigMarket failed: ${error}`, MarketUpdateService.name);
+    }
+  }
+
 
 }
 
