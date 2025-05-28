@@ -1,6 +1,5 @@
 import { Injectable, OnModuleInit } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { Cron } from '@nestjs/schedule';
 import axios from 'axios';
 import { LoggerService } from 'src/common';
 import { NavgationConfig, NavgationConfigType, NavgationMarketConfig } from 'src/models';
@@ -20,10 +19,13 @@ export class NavigationConfigService implements OnModuleInit {
     setTimeout(() => {
       this.checkAndClearClosedNavigationConfig();
     }, 60 * 1000);
+
+  setInterval(() => {
+    this.checkAndClearClosedNavigationConfig();
+  }, 10 * 60 * 1000);
   }
 
 
-  @Cron('0 */3 * * *') // Every 3 hours
   private async checkAndClearClosedNavigationConfig() {
     const navConfigs = await this.getNavgationConfigs();
     if (!navConfigs?.length) return;
@@ -169,7 +171,7 @@ export class NavigationConfigService implements OnModuleInit {
         );
 
         this.logger.info(
-          `Removed CLOSED or missing markets from navigation config. ${deleteResponse?.data} Affected market ids: ${closedMarketids.join(', ')}`,
+          `Removed CLOSED or missing markets from navigation config.  Affected market ids: ${closedMarketids.join(', ')}`,
           NavigationConfigService.name
         );
       } else {
