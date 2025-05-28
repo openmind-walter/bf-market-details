@@ -8,6 +8,7 @@ import { SportService } from './services/sport.details.service';
 import { RedisModule } from 'src/redis/redis.module';
 import { SbMarketDetailsService } from './services/sb.market.details.service ';
 import { BFResettlementsService } from './services/bf.resettlements.service';
+import { NavigationConfigService } from './services/navigation.config.service';
 
 
 
@@ -18,7 +19,8 @@ import { BFResettlementsService } from './services/bf.resettlements.service';
     MarketDetailsService,
     SbMarketDetailsService,
     SportService,
-    BFResettlementsService
+    BFResettlementsService,
+    NavigationConfigService
   ],
   imports: [
     HttpModule,

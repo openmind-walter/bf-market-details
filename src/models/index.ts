@@ -40,9 +40,23 @@ export enum BFBetResult {
 }
 
 
-export interface NavgationConfig {
+export interface NavgationMarketConfig {
     ID: number,
     NAV_ID: string
+}
+
+
+export interface NavgationConfig {
+    NAV_ID: string, TYPE: string
+}
+
+
+export enum NavgationConfigType {
+    MARKET = "MARKET",
+    GROUP = "GROUP",
+    RACE = "RACE",
+    EVENT = "EVENT",
+    EVENT_TYPE = "EVENT_TYPE"
 }
 
 

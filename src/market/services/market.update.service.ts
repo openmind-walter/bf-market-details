@@ -7,7 +7,7 @@ import { LoggerService } from 'src/common/logger.service';
 import { BetfairAccountData } from 'src/models/betfairAccountData';
 import { Placebet } from 'src/models/placebet';
 import { formatToCustomDateString } from 'src/utlities';
-import { MarketCatalogue, NavgationConfig, SBType } from 'src/models';
+import { MarketCatalogue, NavgationMarketConfig, SBType } from 'src/models';
 import { MarketDetailsService } from './market.details.service';
 import { SbMarketDetailsService } from './sb.market.details.service ';
 import { MarketBook, MarketBookStatus } from 'src/models/marketBook';
@@ -226,69 +226,7 @@ export class MarketUpdateService implements OnModuleInit, OnModuleDestroy {
   }
 
 
-  @Cron('0 */3 * * *') // Every 3 hours
-  private async clearClosedNavgationConfigMarket() {
-    try {
-      const url = `${process.env.API_SERVER_URL}/v1/api/navigation_list/market`;
-      const response = await axios.get(url);
 
-      if (response.data?.result?.length > 0) {
-        const navConfigs = response.data.result as NavgationConfig[];
-        const uniqueNavConfigs = Array.from(
-          new Map(navConfigs.map(item => [item.NAV_ID, item])).values()
-        );
-
-        const chunkSize = 10;
-        const notFoundIds: string[] = [];
-
-        for (let i = 0; i < uniqueNavConfigs.length; i += chunkSize) {
-          const chunk = uniqueNavConfigs.slice(i, i + chunkSize);
-          const marketIds = chunk.map(item => item.NAV_ID);
-          const marketIdString = marketIds.join(',');
-
-          const marketBookUrl = `${process.env.BF_REST_SERVER_URL}/bf/list-market-book?marketIds=${marketIdString}&bestPricesDepth=1`;
-
-          let marketBookResponse: MarketBook[] = [];
-
-          try {
-            const res = await axios.get(marketBookUrl);
-            marketBookResponse = res?.data?.data || [];
-          } catch (err) {
-            this.logger.error(`Failed to fetch market books for IDs: ${marketIdString} for  clearClosedNavgationConfigMarket`, MarketUpdateService.name);
-            continue; // Skip this chunk if it fails
-          }
-
-          const marketMap = new Map<string, MarketBook>();
-          marketBookResponse.forEach(book => marketMap.set(book.marketId, book));
-
-          for (const nav of chunk) {
-            const market = marketMap.get(nav.NAV_ID);
-            if (market?.status == MarketBookStatus.CLOSED) {
-              notFoundIds.push(nav.NAV_ID);
-            }
-          }
-
-          this.logger.info(`Checked NAV_IDs: ${marketIdString}`, MarketUpdateService.name);
-        }
-
-        if (notFoundIds.length > 0) {
-          const deleteResponse = await axios.post(
-            `${process.env.API_SERVER_URL}/v1/api/navigation_list/delete`,
-            { NAV_IDS: notFoundIds.join(',') },
-          );
-
-          this.logger.info(
-            `Removed CLOSED or missing markets from navigation config. ${deleteResponse?.data} Affected market ids: ${notFoundIds.join(', ')}`,
-            MarketUpdateService.name
-          );
-        } else {
-          this.logger.info(`No closed/missing markets found for  clear Closed navgation config market`, MarketUpdateService.name);
-        }
-      }
-    } catch (error) {
-      this.logger.error(`clearClosedNavgationConfigMarket failed: ${error}`, MarketUpdateService.name);
-    }
-  }
 
 
 }
