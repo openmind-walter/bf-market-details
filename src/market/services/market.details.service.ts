@@ -1,4 +1,4 @@
-import axios from 'axios';
+import axios, { AxiosInstance } from 'axios';
 import { LoggerService } from 'src/common';
 import { MarketBettingType, MarketCatalogue, MarketStatus, } from 'src/models';
 import { MarketSelection, SelectionDetails } from 'src/models/selectionDetails';
@@ -6,13 +6,15 @@ import { arrayToObjectString, formatString, getIndex } from 'src/utlities';
 import { MarketDetailGet, MarketDetails } from '../../models/marketDetails';
 import { SportType } from '../../models/sportType';
 import { MarketDetailsDTO } from '../dto/MarketDetails.dto';
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 
 
 
 @Injectable()
 export class MarketDetailsService {
-  constructor(private logger: LoggerService
+  constructor(
+    @Inject('AXIOS_POOL_INSTANCE') private readonly axios: AxiosInstance, 
+    private logger: LoggerService
   ) {
   }
   /**
@@ -272,7 +274,7 @@ export class MarketDetailsService {
     try {
       const url = `${process.env.BF_REST_SERVER_URL}/bf/market_status`
       const params = { ids: marketIds.join(','), local };
-      const response = await axios.get(url, { params });
+      const response = await this.axios.get(url, { params });
       return (response?.data?.data && response?.data?.data?.length != 0) ? response.data?.data : null;
     } catch (error) {
       this.logger.error(`Get  Markets : ${error}`, MarketDetails.name);

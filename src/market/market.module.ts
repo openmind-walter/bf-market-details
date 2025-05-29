@@ -9,6 +9,7 @@ import { RedisModule } from 'src/redis/redis.module';
 import { SbMarketDetailsService } from './services/sb.market.details.service ';
 import { BFResettlementsService } from './services/bf.resettlements.service';
 import { NavigationConfigService } from './services/navigation.config.service';
+import { AxiosPoolProvider } from '../common/axios-pool.provider';
 
 
 
@@ -20,7 +21,8 @@ import { NavigationConfigService } from './services/navigation.config.service';
     SbMarketDetailsService,
     SportService,
     BFResettlementsService,
-    NavigationConfigService
+    NavigationConfigService,
+    AxiosPoolProvider
   ],
   imports: [
     HttpModule,
