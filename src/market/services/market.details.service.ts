@@ -13,7 +13,7 @@ import { Inject, Injectable } from '@nestjs/common';
 @Injectable()
 export class MarketDetailsService {
   constructor(
-    @Inject('AXIOS_POOL_INSTANCE') private readonly axios: AxiosInstance, 
+    @Inject('AXIOS_POOL_INSTANCE') private readonly axios: AxiosInstance,
     private logger: LoggerService
   ) {
   }
@@ -131,7 +131,9 @@ export class MarketDetailsService {
           const runner = marketCatalogue?.runners[i]
           if (runner) {
             let selectionId = null;
-            const isSelectionExists = selections.find(selection => selection?.EXTERNAL_SELECTION_ID == runner?.selectionId)
+            const isSelectionExists = (marketCatalogue?.description.bettingType == MarketBettingType.ASIAN_HANDICAP_SINGLE_LINE ||
+              marketCatalogue?.description.bettingType == MarketBettingType.ASIAN_HANDICAP_DOUBLE_LINE
+            ) ? false : selections.find(selection => selection?.EXTERNAL_SELECTION_ID == runner?.selectionId)
             if (!isSelectionExists) {
               let selectionDetails: SelectionDetails = new SelectionDetails();
               selectionDetails.EXTERNAL_SELECTION_ID = runner?.selectionId;
