@@ -72,7 +72,7 @@ export class MarketUpdateService implements OnModuleInit, OnModuleDestroy {
 
       // Listen to PostgreSQL notifications using a pooled connection
       await Promise.allSettled([
-        client.query('LISTEN placebet'),
+        client.query('LISTEN update_market_details'),
         client.query('LISTEN sb_placebet')
       ]);
 
