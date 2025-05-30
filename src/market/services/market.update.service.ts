@@ -50,9 +50,9 @@ export class MarketUpdateService implements OnModuleInit, OnModuleDestroy {
               case 'sb_placebet': {
                 console.log('DB place bet notification:', payloadObject.SELECTION_ID, payloadObject.MARKET_ID, payloadObject.EVENT_ID);
                 if (payloadObject.BETTING_TYPE == SBType.BOOKMAKER)
-                  this.sbMarketDetailsService.saveBookMakerMarketDetails(payloadObject)
+                await  this.sbMarketDetailsService.saveBookMakerMarketDetails(payloadObject)
                 else if (payloadObject.BETTING_TYPE == SBType.FANCY)
-                  this.sbMarketDetailsService.saveFancyMarketDetails(payloadObject)
+                await  this.sbMarketDetailsService.saveFancyMarketDetails(payloadObject)
                 break;
               }
 

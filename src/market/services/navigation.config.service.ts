@@ -16,13 +16,9 @@ export class NavigationConfigService implements OnModuleInit {
   }
 
   async onModuleInit() {
-    setTimeout(() => {
-      this.checkAndClearClosedNavigationConfig();
-    }, 60 * 1000);
-
   setInterval(() => {
     this.checkAndClearClosedNavigationConfig();
-  }, 10 * 60 * 1000);
+  }, 60 * 1000);
   }
 
 
