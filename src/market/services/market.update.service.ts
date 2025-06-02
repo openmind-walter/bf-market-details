@@ -41,7 +41,7 @@ export class MarketUpdateService implements OnModuleInit, OnModuleDestroy {
             console.log("place bet notfication", JSON.stringify(payloadObject))
             console.log("=========================================================")
             switch (msg.channel) {
-              case 'placebet': {
+              case 'update_market_details': {
                 console.log('DB place bet notification:', payloadObject.SELECTION_ID, payloadObject.MARKET_ID, payloadObject.EVENT_ID);
                 await this.marketDetailsService.getCheckMarketDetilsUpdate({ market_id: payloadObject.MARKET_ID, selection_id: payloadObject.SELECTION_ID })
 
