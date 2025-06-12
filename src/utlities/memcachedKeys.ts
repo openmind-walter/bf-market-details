@@ -19,7 +19,11 @@ export class CachedKeys {
   }
 
 
-  static getBookMakerHashField(eventId, serviceId, providerId) {
+
+    static getBookMakerHashField(eventId, serviceId, providerId, MARKET_ID) {
+    if (providerId == '4')
+      return `manual_market_${eventId}_${serviceId}_${MARKET_ID}`;
+
     return `sb_BM_${eventId}_${serviceId}_${providerId}`;
   }
 

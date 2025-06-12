@@ -1,6 +1,7 @@
 export default {
   dragonflyClient: 'DRAGONFLY',
   sbHashKey: 'sb_hash_set',
+  mnHashKey: 'mn_hash_set',
   redis: {
     client: {
       clientFrontEnd: process.env.REDIS_FE_URL,
