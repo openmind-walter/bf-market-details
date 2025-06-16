@@ -74,7 +74,7 @@ export class SbMarketDetailsService {
       const { MARKET_ID, EVENT_ID, SPORT_ID, SERVICE_ID, PROVIDER_ID } = placebet;
       const marketDetails = await this.getMarketDetails(MARKET_ID, EVENT_ID);
 
-      const bookmakerMarket = await this.getBookMaker(EVENT_ID, SERVICE_ID, PROVIDER_ID);
+      const bookmakerMarket = await this.getBookMaker(EVENT_ID, SERVICE_ID, PROVIDER_ID, MARKET_ID);
       if (bookmakerMarket) {
         await this.addMakerMarketDetails(bookmakerMarket, SPORT_ID, "BOOKMAKER", marketDetails?.ID);
       }
@@ -93,11 +93,12 @@ export class SbMarketDetailsService {
   }
 
 
-  private async getBookMaker(eventId, serviceId, providerId) {
+  private async getBookMaker(eventId, serviceId, providerId, marketId) {
     try {
-      const { dragonflyClient, sbHashKey } = configuration
-      const field = CachedKeys.getBookMakerHashField(eventId, serviceId, providerId);
-      const bookMakerMarketHash = await this.redisMultiService.hGet(dragonflyClient, sbHashKey, field);
+      const { dragonflyClient, sbHashKey, mnHashKey } = configuration
+      const field = CachedKeys.getBookMakerHashField(eventId, serviceId, providerId, marketId);
+      const key = providerId == '4' ? mnHashKey : sbHashKey;
+      const bookMakerMarketHash = await this.redisMultiService.hGet(dragonflyClient, key, field);
       return (bookMakerMarketHash ? JSON.parse(bookMakerMarketHash) : null) as BookmakerMarket
     }
     catch (error) {
