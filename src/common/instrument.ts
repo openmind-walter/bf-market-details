@@ -1,7 +1,7 @@
 import * as Sentry from '@sentry/nestjs';
 import { nodeProfilingIntegration } from '@sentry/profiling-node';
 
-Sentry.setTag('service', 'bf_box_settlement_service');
+Sentry.setTag('service', 'bf_market_detail_service');
 
 Sentry.init({
   dsn: process.env.SENTRY_DSN,
