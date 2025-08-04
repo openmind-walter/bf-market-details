@@ -1,3 +1,7 @@
+if (process.env.SENTRY_ENABLED === 'true') {
+  import('./common/instrument');
+}
+
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
 async function bootstrap() {
