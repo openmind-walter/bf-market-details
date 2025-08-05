@@ -138,6 +138,7 @@ export class MarketDetailsService {
               let selectionDetails: SelectionDetails = new SelectionDetails();
               selectionDetails.EXTERNAL_SELECTION_ID = runner?.selectionId;
               selectionDetails.SELECTION_NAME = runner?.runnerName;
+              
               const saveSelection = await axios.post(`${process.env.API_SERVER_URL}/v1/api/selection_details`, selectionDetails);
               // console.log('on save selection ', marketDeatailId, marketCatalogue.marketId, runner?.selectionId, saveSelection?.data)
               selectionId = saveSelection?.data?.result[0]?.INSERT_SELECTION_DETAILS;
@@ -151,7 +152,8 @@ export class MarketDetailsService {
               let marketSelection: MarketSelection = new MarketSelection()
               marketSelection.SELECTION_DETAILS_ID = selectionId
               marketSelection.HANDICAP = runner?.handicap ?? 0;
-              marketSelection.MARKET_DETAILS_ID = marketDeatailId
+              marketSelection.MARKET_DETAILS_ID = marketDeatailId;
+              marketSelection.SORT_PRIORITY= runner?.sortPriority ?? 0;
               await axios.post(`${process.env.API_SERVER_URL}/v1/api/market_selection`, marketSelection);
             }
             else

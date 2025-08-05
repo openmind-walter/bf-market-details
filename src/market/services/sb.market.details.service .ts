@@ -4,12 +4,12 @@ import { formatString } from 'src/utlities';
 import { MarketDetailsDTO } from '../dto/MarketDetails.dto';
 import { MarketSelection, SelectionDetails } from 'src/models/selectionDetails';
 import { ConfigService } from '@nestjs/config';
-import { BookmakerMarket } from 'src/models/bookmaker.market';
+import { BookmakerMarket, BookmakerRunner } from 'src/models/bookmaker.market';
 import { Placebet } from 'src/models/placebet';
 import { RedisMultiService } from 'src/redis/redis.multi.service';
 import { CachedKeys } from 'src/utlities/memcachedKeys';
 import configuration from 'src/configuration';
-import { FancyMarket } from 'src/models/fancy.market';
+import { FancyMarket, FancyMarketRunner } from 'src/models/fancy.market';
 import { Injectable } from '@nestjs/common';
 
 
@@ -118,6 +118,7 @@ export class SbMarketDetailsService {
         const marketStartTime = new Date()
         const marketTypeName = (market as BookmakerMarket)?.type ?? 'RUNS';
         const marketType = await this.createOrGetMarketType(marketTypeName);
+        console.log("market type", marketTypeName, marketType?.ID)
         if (!marketType) return null
         const market_type_id = marketType?.ID;
         let marketDetails = new MarketDetailsDTO();
@@ -138,7 +139,9 @@ export class SbMarketDetailsService {
         marketDetails.MARKET_BETTING_TYPE = type == 'BOOKMAKER' ? 0 : 1;
         marketDetails.MARKET_TYPE_ID = market_type_id;
         marketDetails.MARKET_STATUS = 0;
-        const saveMaketDetsils = await axios.post(`${process.env.API_SERVER_URL}/v1/api/market_details`, marketDetails)
+           console.log(`saveMaketDetsils`, marketDetails);
+        const saveMaketDetsils = await axios.post(`${process.env.API_SERVER_URL}/v1/api/market_details`, marketDetails);
+     
         marketDeatailsId = saveMaketDetsils?.data?.result[0]?.INSERT_MARKET_DETAILS;
         if (saveMaketDetsils?.data?.status != 'error')
           console.log(`${type} Market Deatils saved to DB`, externalMarketId, eventId);
@@ -175,6 +178,7 @@ export class SbMarketDetailsService {
                 let marketSelection: MarketSelection = new MarketSelection()
                 marketSelection.SELECTION_DETAILS_ID = selectionId
                 marketSelection.HANDICAP = 0;
+                marketSelection.SORT_PRIORITY =  ((runner as BookmakerRunner ).sort ??  (runner as FancyMarketRunner ).priority) ?? 0;
                 marketSelection.MARKET_DETAILS_ID = marketDeatailsId
                 await axios.post(`${process.env.API_SERVER_URL}/v1/api/market_selection`, marketSelection);
               }
