@@ -13,7 +13,7 @@ import { FancyMarket, FancyMarketRunner } from 'src/models/fancy.market';
 import { Injectable } from '@nestjs/common';
 
 
-
+const { redis, sbHashKey, mnHashKey } = configuration
 @Injectable()
 export class SbMarketDetailsService {
   constructor(private logger: LoggerService,
@@ -95,10 +95,9 @@ export class SbMarketDetailsService {
 
   private async getBookMaker(eventId, serviceId, providerId, marketId) {
     try {
-      const { dragonflyClient, sbHashKey, mnHashKey } = configuration
       const field = CachedKeys.getBookMakerHashField(eventId, serviceId, providerId, marketId);
       const key = providerId == '4' ? mnHashKey : sbHashKey;
-      const bookMakerMarketHash = await this.redisMultiService.hGet(dragonflyClient, key, field);
+      const bookMakerMarketHash = await this.redisMultiService.hGet(redis.client.clientBackend, key, field);
       return (bookMakerMarketHash ? JSON.parse(bookMakerMarketHash) : null) as BookmakerMarket
     }
     catch (error) {
@@ -139,9 +138,9 @@ export class SbMarketDetailsService {
         marketDetails.MARKET_BETTING_TYPE = type == 'BOOKMAKER' ? 0 : 1;
         marketDetails.MARKET_TYPE_ID = market_type_id;
         marketDetails.MARKET_STATUS = 0;
-           console.log(`saveMaketDetsils`, marketDetails);
+        console.log(`saveMaketDetsils`, marketDetails);
         const saveMaketDetsils = await axios.post(`${process.env.API_SERVER_URL}/v1/api/market_details`, marketDetails);
-     
+
         marketDeatailsId = saveMaketDetsils?.data?.result[0]?.INSERT_MARKET_DETAILS;
         if (saveMaketDetsils?.data?.status != 'error')
           console.log(`${type} Market Deatils saved to DB`, externalMarketId, eventId);
@@ -178,7 +177,7 @@ export class SbMarketDetailsService {
                 let marketSelection: MarketSelection = new MarketSelection()
                 marketSelection.SELECTION_DETAILS_ID = selectionId
                 marketSelection.HANDICAP = 0;
-                marketSelection.SORT_PRIORITY =  ((runner as BookmakerRunner ).sort ??  (runner as FancyMarketRunner ).priority) ?? 0;
+                marketSelection.SORT_PRIORITY = ((runner as BookmakerRunner).sort ?? (runner as FancyMarketRunner).priority) ?? 0;
                 marketSelection.MARKET_DETAILS_ID = marketDeatailsId
                 await axios.post(`${process.env.API_SERVER_URL}/v1/api/market_selection`, marketSelection);
               }
@@ -233,9 +232,8 @@ export class SbMarketDetailsService {
 
   private async getFancyMarket(eventId: string, serviceId, providerId) {
     try {
-      const { dragonflyClient, sbHashKey } = configuration
       const field = CachedKeys.getFancyStoreHashField(eventId, serviceId, providerId);
-      const bookMakerMarketHash = await this.redisMultiService.hGet(dragonflyClient, sbHashKey, field);
+      const bookMakerMarketHash = await this.redisMultiService.hGet(redis.client.clientBackend, sbHashKey, field);
       return (bookMakerMarketHash ? JSON.parse(bookMakerMarketHash) : null) as FancyMarket
     }
     catch (error) {
