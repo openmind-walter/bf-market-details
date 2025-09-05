@@ -2,7 +2,7 @@ import { Injectable, OnModuleInit } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import axios from 'axios';
 import { LoggerService } from 'src/common';
-import { NavgationConfig, NavgationConfigType, NavgationMarketConfig } from 'src/models';
+import { NavgationMarketConfig } from 'src/models';
 import { MarketBook, MarketBookStatus } from 'src/models/marketBook';
 
 
@@ -16,51 +16,40 @@ export class NavigationConfigService implements OnModuleInit {
   }
 
   async onModuleInit() {
-  setInterval(() => {
-    this.checkAndClearClosedNavigationConfig();
-  }, 60 * 1000);
+    setInterval(() => {
+      this.checkAndClearClosedNavigationMarketConfig();
+    }, 60 * 1000);
   }
 
 
-  private async checkAndClearClosedNavigationConfig() {
-    const navConfigs = await this.getNavgationConfigs();
-    if (!navConfigs?.length) return;
-
-    const marketConfigs = navConfigs.filter(nav => nav.TYPE === NavgationConfigType.MARKET);
-    const otherConfigs = navConfigs.filter(
-      nav => nav.TYPE !== NavgationConfigType.MARKET && nav.TYPE !== NavgationConfigType.EVENT_TYPE
-    );
-
+  private async checkAndClearClosedNavigationMarketConfig() {
+    const marketConfigs = await this.getNavgationMarketConfigs();
+    if (!marketConfigs?.length) return;
     if (marketConfigs.length) {
       await this.clearClosedNavgationConfigMarket(marketConfigs);
     }
-    if (otherConfigs.length) {
-      await this.clearClosedNavgationConfigEventGroup(otherConfigs);
-    }
-
     this.logger.info('Cleared closed navigation configs', NavigationConfigService.name);
   }
 
 
 
-  async getNavgationConfigs(): Promise<NavgationConfig[]> {
+  async getNavgationMarketConfigs(): Promise<NavgationMarketConfig[]> {
     try {
-      const url = `${process.env.API_SERVER_URL}/v1/api/navigation_list`;
+      const url = `${process.env.API_SERVER_URL}/v1/api/navigation_list/market`;
       const response = await axios.get(url);
 
       if (response.data?.result?.length > 0) {
-        const navConfigs = response.data.result as NavgationConfig[];
+        const navConfigs = response.data.result as NavgationMarketConfig[];
 
         return navConfigs;
       }
       else return [];
-
     } catch (err) {
       this.logger.error(`get navgation configs ${err}`, NavigationConfigService.name);
       return [];
     }
   }
-  private async clearClosedNavgationConfigMarket(navConfigs: NavgationConfig[]) {
+  private async clearClosedNavgationConfigMarket(navConfigs: NavgationMarketConfig[]) {
     try {
       // const url = `${process.env.API_SERVER_URL}/v1/api/navigation_list/market`;
       if (navConfigs?.length == 0) return;
@@ -105,63 +94,10 @@ export class NavigationConfigService implements OnModuleInit {
 
 
 
-
-
- private async clearClosedNavgationConfigEventGroup(navConfigs: NavgationConfig[]): Promise<void> {
-    try {
-      if (navConfigs.length === 0) return;
-
-      const closedNavIds: string[] = [];
-
-      const navs = navConfigs.filter(nav =>
-        nav.TYPE == NavgationConfigType.EVENT ||
-        nav.TYPE == NavgationConfigType.RACE ||
-        nav.TYPE == NavgationConfigType.GROUP
-      );
-
-      for (const nav of navs) {
-        const type = nav.TYPE == NavgationConfigType.GROUP ? 'group' : 'event';
-        const exists = await this.haveBfNaviagationEntity(type, nav.NAV_ID);
-        if (exists === false) {
-          closedNavIds.push(nav.NAV_ID);
-        }
-      }
-
-      if (closedNavIds.length > 0) {
-        await this.removeNaviagationConfig(closedNavIds);
-      } else {
-        this.logger.info(`No closed or missing navigation configs found to remove.`, NavigationConfigService.name);
-      }
-
-    } catch (err) {
-      this.logger.error(`clearClosedNavgationConfigEventGroup ${err}`, NavigationConfigService.name);
-    }
-  }
-
-
-
- private async haveBfNaviagationEntity(type: 'group' | 'event', id: string): Promise<boolean | null> {
-    try {
-      const url = `${process.env.BF_REST_SERVER_URL}/navigation/${type}/${id}`;
-      const res = await axios.get(url);
-      const data = res?.data?.data;
-      if (Array.isArray(data)) {
-        return data.length > 0;
-      }
-      return null;
-    } catch (err) {
-      this.logger.error(`have Bf Naviagation${type.charAt(0).toUpperCase() + type.slice(1)} ${err}`, NavigationConfigService.name);
-      return null;
-    }
-  }
-
-
-
-
   private async removeNaviagationConfig(closedMarketids: string[]) {
     try {
       if (closedMarketids.length > 0) {
-        const deleteResponse = await axios.post(
+        await axios.post(
           `${process.env.API_SERVER_URL}/v1/api/navigation_list/delete`,
           { NAV_IDS: closedMarketids.join(',') }
         );
