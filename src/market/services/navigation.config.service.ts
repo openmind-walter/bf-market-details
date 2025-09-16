@@ -16,9 +16,9 @@ export class NavigationConfigService implements OnModuleInit {
   }
 
   async onModuleInit() {
-  setInterval(() => {
-    this.checkAndClearClosedNavigationConfig();
-  }, 60 * 1000);
+    setInterval(() => {
+      this.checkAndClearClosedNavigationConfig();
+    }, 60 * 1000);
   }
 
 
@@ -29,6 +29,7 @@ export class NavigationConfigService implements OnModuleInit {
     const marketConfigs = navConfigs.filter(nav => nav.TYPE === NavgationConfigType.MARKET);
     const otherConfigs = navConfigs.filter(
       nav => nav.TYPE !== NavgationConfigType.MARKET && nav.TYPE !== NavgationConfigType.EVENT_TYPE
+        && nav.TYPE !== NavgationConfigType.GROUP
     );
 
     if (marketConfigs.length) {
@@ -107,7 +108,7 @@ export class NavigationConfigService implements OnModuleInit {
 
 
 
- private async clearClosedNavgationConfigEventGroup(navConfigs: NavgationConfig[]): Promise<void> {
+  private async clearClosedNavgationConfigEventGroup(navConfigs: NavgationConfig[]): Promise<void> {
     try {
       if (navConfigs.length === 0) return;
 
@@ -115,8 +116,8 @@ export class NavigationConfigService implements OnModuleInit {
 
       const navs = navConfigs.filter(nav =>
         nav.TYPE == NavgationConfigType.EVENT ||
-        nav.TYPE == NavgationConfigType.RACE ||
-        nav.TYPE == NavgationConfigType.GROUP
+        nav.TYPE == NavgationConfigType.RACE
+        //  || nav.TYPE == NavgationConfigType.GROUP
       );
 
       for (const nav of navs) {
@@ -140,7 +141,7 @@ export class NavigationConfigService implements OnModuleInit {
 
 
 
- private async haveBfNaviagationEntity(type: 'group' | 'event', id: string): Promise<boolean | null> {
+  private async haveBfNaviagationEntity(type: 'group' | 'event', id: string): Promise<boolean | null> {
     try {
       const url = `${process.env.BF_REST_SERVER_URL}/navigation/${type}/${id}`;
       const res = await axios.get(url);
@@ -161,7 +162,7 @@ export class NavigationConfigService implements OnModuleInit {
   private async removeNaviagationConfig(closedMarketids: string[]) {
     try {
       if (closedMarketids.length > 0) {
-        const deleteResponse = await axios.post(
+        await axios.post(
           `${process.env.API_SERVER_URL}/v1/api/navigation_list/delete`,
           { NAV_IDS: closedMarketids.join(',') }
         );
